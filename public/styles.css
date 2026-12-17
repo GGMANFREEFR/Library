@@ -773,18 +773,6 @@ body {
   color: #ffffff;
 }
 
-.sub-panel,
-.auth-panel,
-.admin-panel {
-  display: none;
-}
-
-.sub-panel.active,
-.auth-panel.active,
-.admin-panel.active {
-  display: block;
-}
-
 .card-form {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -794,6 +782,21 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.sub-panel,
+.auth-panel,
+.admin-panel {
+  display: none;
+}
+
+.sub-panel.active,
+.admin-panel.active {
+  display: block;
+}
+
+.auth-panel.active {
+  display: flex;
 }
 
 .card-form h3,

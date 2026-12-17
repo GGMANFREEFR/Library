@@ -1,0 +1,13 @@
+{
+  "name": "mobile-library-app",
+  "version": "1.0.0",
+  "description": "Mobile Book Borrowing and Returning Web Application with SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

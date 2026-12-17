@@ -1,0 +1,187 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createAppServer } = require('../server');
+const { initDatabase } = require('../database/db');
+
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mobile-lib-test-'));
+const tempDbPath = path.join(tempDir, 'test-library.db');
+
+let server;
+let baseUrl;
+
+test.before(async () => {
+  server = createAppServer(tempDbPath);
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      baseUrl = `http://127.0.0.1:${addr.port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(async () => {
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  try {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  } catch {
+    // Ignore Windows SQLite file lock cleanup on temp dir
+  }
+});
+
+async function request(endpoint, { method = 'GET', body, cookie } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (cookie) headers.Cookie = cookie;
+  const res = await fetch(`${baseUrl}${endpoint}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const setCookie = res.headers.get('set-cookie');
+  const nextCookie = setCookie ? setCookie.split(';')[0] : cookie;
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data, cookie: nextCookie };
+}
+
+test('2.1.3 & 2.1.4 Database schema has >= 3 tables and >= 3 seed rows per table', async () => {
+  const db = initDatabase(tempDbPath);
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    .all()
+    .map((r) => r.name);
+
+  assert.ok(tables.includes('members'));
+  assert.ok(tables.includes('admins'));
+  assert.ok(tables.includes('books'));
+  assert.ok(tables.includes('borrow_records'));
+  assert.ok(tables.length >= 3);
+
+  const statsRes = await request('/api/stats');
+  assert.equal(statsRes.status, 200);
+  assert.ok(statsRes.data.total_books >= 3);
+  assert.ok(statsRes.data.total_members >= 3);
+  assert.ok(statsRes.data.total_admins >= 3);
+  assert.ok(statsRes.data.total_records >= 3);
+});
+
+test('2.2.3 - 2.2.10 Member registration, login, book status, borrow, return, and history', async () => {
+  // Home page HTML loads
+  const htmlRes = await fetch(`${baseUrl}/`);
+  assert.equal(htmlRes.status, 200);
+  const html = await htmlRes.text();
+  assert.match(html, /ระบบยืม-คืนหนังสือบนอุปกรณ์เคลื่อนที่/);
+
+  // 2.2.4 Register a new member
+  const reg = await request('/api/auth/register', {
+    method: 'POST',
+    body: {
+      full_name: 'ทดสอบ ระบบ',
+      username: 'tester01',
+      email: 'tester01@example.com',
+      phone: '089-999-9999',
+      password: 'password123'
+    }
+  });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.data.role, 'member');
+  assert.equal(reg.data.user.username, 'tester01');
+
+  // 2.2.5 Member login
+  const login = await request('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'tester01', password: 'password123' }
+  });
+  assert.equal(login.status, 200);
+  assert.ok(login.cookie);
+  const memberCookie = login.cookie;
+
+  // 2.2.6 & 2.2.7 Books list & statuses
+  const booksRes = await request('/api/books', { cookie: memberCookie });
+  assert.equal(booksRes.status, 200);
+  const availableBook = booksRes.data.books.find((b) => b.status === 'available');
+  const borrowedBook = booksRes.data.books.find((b) => b.status === 'borrowed');
+  assert.ok(availableBook);
+  assert.ok(borrowedBook);
+  assert.equal(availableBook.status_label, 'หนังสือว่างสามารถยืมได้');
+  assert.equal(borrowedBook.status_label, 'หนังสือถูกยืมแล้ว');
+
+  // 2.2.8 Borrow available book
+  const borrow = await request('/api/borrow', {
+    method: 'POST',
+    cookie: memberCookie,
+    body: { book_id: availableBook.book_id, days: 7, note: 'ทดสอบยืม' }
+  });
+  assert.equal(borrow.status, 201);
+  const recordId = borrow.data.record.record_id;
+
+  // Verify book is now marked borrowed and cannot be double-borrowed
+  const doubleBorrow = await request('/api/borrow', {
+    method: 'POST',
+    cookie: memberCookie,
+    body: { book_id: availableBook.book_id, days: 7 }
+  });
+  assert.equal(doubleBorrow.status, 409);
+
+  // 2.2.10 Check member history shows borrowed item
+  const historyBefore = await request('/api/my-borrows', { cookie: memberCookie });
+  assert.equal(historyBefore.status, 200);
+  assert.ok(historyBefore.data.records.some((r) => r.record_id === recordId && r.status === 'borrowed'));
+
+  // 2.2.9 Return book
+  const ret = await request('/api/return', {
+    method: 'POST',
+    cookie: memberCookie,
+    body: { record_id: recordId }
+  });
+  assert.equal(ret.status, 200);
+
+  // Verify history now shows returned and book is available again
+  const historyAfter = await request('/api/my-borrows', { cookie: memberCookie });
+  assert.ok(historyAfter.data.records.some((r) => r.record_id === recordId && r.status === 'returned' && r.return_date));
+  const booksAfter = await request('/api/books', { cookie: memberCookie });
+  const restored = booksAfter.data.books.find((b) => b.book_id === availableBook.book_id);
+  assert.equal(restored.status, 'available');
+});
+
+test('2.2.11 - 2.2.14 Admin login, view members, add book, view borrowed books', async () => {
+  // 2.2.11 Admin login
+  const adminLogin = await request('/api/auth/admin-login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin1234' }
+  });
+  assert.equal(adminLogin.status, 200);
+  assert.equal(adminLogin.data.role, 'admin');
+  const adminCookie = adminLogin.cookie;
+
+  // 2.2.12 View members
+  const membersRes = await request('/api/admin/members', { cookie: adminCookie });
+  assert.equal(membersRes.status, 200);
+  assert.ok(membersRes.data.members.length >= 4);
+  assert.equal(membersRes.data.members[0].password_hash, undefined);
+
+  // 2.2.13 Add new book
+  const addBookRes = await request('/api/admin/books', {
+    method: 'POST',
+    cookie: adminCookie,
+    body: {
+      isbn: '978-616-999-888-7',
+      title: 'หนังสือทดสอบระบบแอดมิน',
+      author: 'อ.ทดสอบ',
+      category: 'วิศวกรรมซอฟต์แวร์',
+      cover_color: '#0f766e'
+    }
+  });
+  assert.equal(addBookRes.status, 201);
+  assert.equal(addBookRes.data.book.status, 'available');
+
+  // 2.2.14 View currently borrowed books
+  const borrowedRes = await request('/api/admin/borrowed', { cookie: adminCookie });
+  assert.equal(borrowedRes.status, 200);
+  assert.ok(borrowedRes.data.borrowed.length >= 2);
+  assert.ok(borrowedRes.data.borrowed[0].member_name);
+});

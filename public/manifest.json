@@ -1,0 +1,8 @@
+{
+  "name": "ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่",
+  "short_name": "ยืมคืนหนังสือ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8"
+}

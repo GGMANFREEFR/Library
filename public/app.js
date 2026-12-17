@@ -16,6 +16,14 @@ const state = {
   adminTab: 'members'
 };
 
+const VIEW_TITLES = {
+  home: 'Explore',
+  books: 'Catalog',
+  borrow: 'Borrow & Return',
+  history: 'History',
+  account: 'Account'
+};
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -48,11 +56,27 @@ async function api(path, options = {}) {
   return data;
 }
 
+function renderBookCover(book, sizeClass = '') {
+  const color = escapeHtml(book.cover_color || '#242424');
+  return `
+    <div class="book-cover ${sizeClass}" style="background: linear-gradient(155deg, ${color} 0%, #141414 140%)">
+      <span class="cover-kicker">${escapeHtml(book.category)}</span>
+      <span class="cover-mini-title">${escapeHtml(book.title)}</span>
+      <span class="cover-spine-bar"></span>
+    </div>
+  `;
+}
+
 function switchView(viewName, options = {}) {
   state.activeView = viewName;
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const target = document.getElementById(`view-${viewName}`);
   if (target) target.classList.add('active');
+
+  const headerTitle = document.getElementById('headerPageTitle');
+  if (headerTitle) {
+    headerTitle.textContent = VIEW_TITLES[viewName] || 'Explore';
+  }
 
   document.querySelectorAll('.bottom-nav .nav-item').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.nav === viewName);
@@ -100,6 +124,50 @@ function switchAdminTab(tab) {
   if (tab === 'borrowed') loadAdminBorrowed();
 }
 
+function renderFeaturedBookCard(book) {
+  if (!book) {
+    return '<div class="empty-state">ยังไม่มีหนังสือแนะนำในระบบ</div>';
+  }
+  const isAvailable = book.status === 'available';
+  const statusClass = isAvailable ? 'status-available' : 'status-borrowed';
+  const statusText = isAvailable ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว';
+
+  let ctaHtml = `<button class="btn btn-secondary btn-sm" type="button" data-open-book="${book.book_id}">ดูรายละเอียด</button>`;
+  if (isAvailable) {
+    ctaHtml = `<button class="btn btn-primary btn-sm" type="button" data-borrow-book="${book.book_id}">ยืมเลย</button>`;
+  } else if (book.borrowed_by_me && book.active_record_id) {
+    ctaHtml = `<button class="btn btn-golden btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
+  }
+
+  return `
+    <article class="featured-card">
+      <div class="featured-cover-wrap" data-open-book="${book.book_id}">
+        <div class="featured-cover-glow" style="background: ${escapeHtml(book.cover_color)}"></div>
+        ${renderBookCover(book, 'large')}
+      </div>
+      <div class="featured-body">
+        <div>
+          <h4 class="featured-title" data-open-book="${book.book_id}">${escapeHtml(book.title)}</h4>
+          <p class="featured-author">${escapeHtml(book.author)}</p>
+        </div>
+        <div class="rating-row">
+          <span class="star-gold">★★★★★</span>
+          <span>4.9</span>
+          <span class="book-meta">• ISBN ${escapeHtml(book.isbn.slice(-5))}</span>
+        </div>
+        <div class="genre-pills">
+          <span class="outline-pill">${escapeHtml(book.category)}</span>
+          <span class="status-badge ${statusClass}">${statusText}</span>
+        </div>
+        <div class="featured-actions">
+          <button class="pill-mini-btn" type="button" data-open-book="${book.book_id}">•••</button>
+          ${ctaHtml}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
 function renderBookCard(book) {
   const isAvailable = book.status === 'available';
   const statusClass = isAvailable ? 'status-available' : 'status-borrowed';
@@ -109,21 +177,23 @@ function renderBookCard(book) {
   if (isAvailable) {
     actionBtn = `<button class="btn btn-primary btn-sm" type="button" data-borrow-book="${book.book_id}">ยืมหนังสือ</button>`;
   } else if (book.borrowed_by_me && book.active_record_id) {
-    actionBtn = `<button class="btn btn-success btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
+    actionBtn = `<button class="btn btn-golden btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
   } else if (book.due_date) {
     actionBtn = `<span class="book-meta">กำหนดคืน: ${escapeHtml(book.due_date.slice(0, 10))}</span>`;
   }
 
   return `
     <article class="book-card">
-      <div class="book-cover" style="background: ${escapeHtml(book.cover_color)}">📘</div>
+      <div class="book-cover-trigger" data-open-book="${book.book_id}">
+        ${renderBookCover(book)}
+      </div>
       <div class="book-body">
         <div class="book-top-row">
           <span class="book-category">${escapeHtml(book.category)}</span>
-          <span class="book-meta">ISBN: ${escapeHtml(book.isbn)}</span>
+          <span class="book-meta"><span class="star-gold">★</span> 4.8</span>
         </div>
-        <h4 class="book-title">${escapeHtml(book.title)}</h4>
-        <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)}</div>
+        <h4 class="book-title" data-open-book="${book.book_id}">${escapeHtml(book.title)}</h4>
+        <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)} • ISBN: ${escapeHtml(book.isbn)}</div>
         <div class="book-footer">
           <span class="status-badge ${statusClass}">${statusText}</span>
           ${actionBtn}
@@ -131,6 +201,49 @@ function renderBookCard(book) {
       </div>
     </article>
   `;
+}
+
+function openBookDetailModal(bookId) {
+  const book = state.books.find((b) => b.book_id === Number(bookId));
+  if (!book) return;
+  const isAvailable = book.status === 'available';
+  const statusClass = isAvailable ? 'status-available' : 'status-borrowed';
+  const statusText = isAvailable ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว';
+
+  let actionHtml = '';
+  if (isAvailable) {
+    actionHtml = `<button class="btn btn-primary btn-block" type="button" data-modal-borrow="${book.book_id}">ยืมหนังสือเล่มนี้</button>`;
+  } else if (book.borrowed_by_me && book.active_record_id) {
+    actionHtml = `<button class="btn btn-golden btn-block" type="button" data-return-record="${book.active_record_id}">คืนหนังสือเล่มนี้</button>`;
+  } else {
+    actionHtml = `<button class="btn btn-secondary btn-block" type="button" disabled>อยู่ระหว่างการยืม (กำหนดคืน ${escapeHtml((book.due_date || '-').slice(0, 10))})</button>`;
+  }
+
+  document.getElementById('bookDetailContent').innerHTML = `
+    <div class="modal-hero-cover">
+      <div class="featured-cover-glow" style="background: ${escapeHtml(book.cover_color)}"></div>
+      ${renderBookCover(book, 'hero-lg')}
+    </div>
+    <h3 id="modalBookTitle" class="modal-book-title">${escapeHtml(book.title)}</h3>
+    <p class="modal-book-author">โดย ${escapeHtml(book.author)}</p>
+    <div class="modal-meta-row">
+      <span class="outline-pill">${escapeHtml(book.category)}</span>
+      <span class="outline-pill">ISBN ${escapeHtml(book.isbn)}</span>
+      <span class="status-badge ${statusClass}">${statusText}</span>
+    </div>
+    <div class="modal-info-grid">
+      <div class="format-chip">3–30 วัน<span>ระยะเวลายืม</span></div>
+      <div class="format-chip">เล่มที่ #${book.book_id}<span>รหัสหนังสือ</span></div>
+      <div class="format-chip">SQLite<span>สถานะเรียลไทม์</span></div>
+    </div>
+    ${actionHtml}
+  `;
+
+  document.getElementById('bookDetailModal').classList.remove('hidden');
+}
+
+function closeBookDetailModal() {
+  document.getElementById('bookDetailModal').classList.add('hidden');
 }
 
 function renderHeaderAndAccount() {
@@ -231,10 +344,18 @@ async function loadBooks() {
   const { books } = await api(`/api/books?${params.toString()}`);
   state.books = books;
 
-  // Render home preview (all books top 4)
+  // Featured Book of the day (prefer available book)
+  const allUnfilteredRes = state.filters.q || state.filters.status !== 'all' || state.filters.category !== 'all'
+    ? await api('/api/books')
+    : { books };
+  const allBooks = allUnfilteredRes.books;
+  const featured = allBooks.find((b) => b.status === 'available') || allBooks[0];
+  document.getElementById('featuredBookCard').innerHTML = renderFeaturedBookCard(featured);
+
+  // Render home preview (top 4)
   const homePreview = document.getElementById('homeBooksPreview');
-  homePreview.innerHTML = books.length
-    ? books.slice(0, 4).map(renderBookCard).join('')
+  homePreview.innerHTML = allBooks.length
+    ? allBooks.slice(0, 4).map(renderBookCard).join('')
     : '<div class="empty-state">ยังไม่มีรายการหนังสือในระบบ</div>';
 
   // Render all books view
@@ -244,31 +365,28 @@ async function loadBooks() {
     ? books.map(renderBookCard).join('')
     : '<div class="empty-state">ไม่พบหนังสือที่ตรงกับเงื่อนไขการค้นหา</div>';
 
-  // Populate borrowable books dropdown using unfiltered available books if needed
-  await loadBorrowSelectOptions();
+  await loadBorrowSelectOptions(allBooks);
 }
 
-async function loadBorrowSelectOptions() {
+async function loadBorrowSelectOptions(allBooksCache) {
   const { books } = await api('/api/books?status=available');
   const select = document.getElementById('borrowBookSelect');
   const currentVal = select.value;
 
   if (!books.length) {
     select.innerHTML = '<option value="">ไม่มีหนังสือว่างในขณะนี้</option>';
-    return;
+  } else {
+    select.innerHTML = books
+      .map((b) => `<option value="${b.book_id}">${escapeHtml(b.title)} — ${escapeHtml(b.author)}</option>`)
+      .join('');
+
+    if (currentVal && books.some((b) => String(b.book_id) === currentVal)) {
+      select.value = currentVal;
+    }
   }
 
-  select.innerHTML = books
-    .map((b) => `<option value="${b.book_id}">${escapeHtml(b.title)} — ${escapeHtml(b.author)}</option>`)
-    .join('');
-
-  if (currentVal && books.some((b) => String(b.book_id) === currentVal)) {
-    select.value = currentVal;
-  }
-
-  // Category chips from all books
-  const allRes = await api('/api/books');
-  const categories = ['all', ...new Set(allRes.books.map((b) => b.category))];
+  const allBooks = allBooksCache || (await api('/api/books')).books;
+  const categories = ['all', ...new Set(allBooks.map((b) => b.category))];
   const chipsContainer = document.getElementById('bookCategoryChips');
   chipsContainer.innerHTML = categories
     .map(
@@ -313,7 +431,7 @@ async function loadMyBorrows() {
             <div>กำหนดคืน: <strong>${escapeHtml(r.due_date)}</strong></div>
             ${r.note ? `<div>หมายเหตุ: ${escapeHtml(r.note)}</div>` : ''}
           </div>
-          <button class="btn btn-success btn-block" type="button" data-return-record="${r.record_id}">
+          <button class="btn btn-golden btn-block" type="button" data-return-record="${r.record_id}">
             ยืนยันการคืนหนังสือ
           </button>
         </article>`
@@ -436,8 +554,27 @@ async function refreshViewData(viewName) {
 }
 
 function bindEvents() {
-  // Navigation triggers
   document.addEventListener('click', async (e) => {
+    const openBookTrigger = e.target.closest('[data-open-book]');
+    if (openBookTrigger) {
+      openBookDetailModal(openBookTrigger.dataset.openBook);
+      return;
+    }
+
+    const modalBorrowBtn = e.target.closest('[data-modal-borrow]');
+    if (modalBorrowBtn) {
+      const bookId = modalBorrowBtn.dataset.modalBorrow;
+      closeBookDetailModal();
+      if (state.session.role !== 'member') {
+        showToast('กรุณาเข้าสู่ระบบสมาชิกก่อนทำการยืมหนังสือ', 'error');
+        switchView('account');
+        switchAuthTab('member-login');
+        return;
+      }
+      switchView('borrow', { subtab: 'borrow', preselectBookId: bookId });
+      return;
+    }
+
     const navBtn = e.target.closest('[data-nav]');
     if (navBtn) {
       switchView(navBtn.dataset.nav, { subtab: navBtn.dataset.subtab });
@@ -501,6 +638,7 @@ function bindEvents() {
           method: 'POST',
           body: JSON.stringify({ record_id: recordId })
         });
+        closeBookDetailModal();
         showToast(res.message || 'คืนหนังสือสำเร็จ');
         await refreshAll();
       } catch (err) {
@@ -510,11 +648,32 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('closeBookModalBtn').addEventListener('click', closeBookDetailModal);
+  document.getElementById('bookDetailModal').addEventListener('click', (e) => {
+    if (e.target.id === 'bookDetailModal') closeBookDetailModal();
+  });
+
   document.getElementById('headerUserBtn').addEventListener('click', () => {
     switchView('account');
   });
 
-  // Search input
+  // Home quick search -> jump to Catalog search
+  let homeSearchTimer;
+  document.getElementById('homeQuickSearch').addEventListener('input', (e) => {
+    const val = e.target.value;
+    clearTimeout(homeSearchTimer);
+    homeSearchTimer = setTimeout(() => {
+      state.filters.q = val.trim();
+      document.getElementById('bookSearchInput').value = val;
+      if (val.trim()) {
+        switchView('books');
+      } else {
+        loadBooks();
+      }
+    }, 300);
+  });
+
+  // Catalog search input
   let searchTimer;
   document.getElementById('bookSearchInput').addEventListener('input', (e) => {
     clearTimeout(searchTimer);
@@ -595,7 +754,7 @@ function bindEvents() {
       state.session = data;
       renderHeaderAndAccount();
       await refreshAll();
-      showToast(`เข้าสู่ระบบผู้ดูแลระบบสำเร็จ`);
+      showToast('เข้าสู่ระบบผู้ดูแลระบบสำเร็จ');
       switchAdminTab('members');
     } catch (err) {
       showToast(err.message, 'error');
@@ -652,7 +811,7 @@ function bindEvents() {
         })
       });
       e.target.reset();
-      document.getElementById('newBookColor').value = '#2563eb';
+      document.getElementById('newBookColor').value = '#242424';
       showToast(res.message || 'เพิ่มหนังสือใหม่เรียบร้อยแล้ว');
       await refreshAll();
     } catch (err) {

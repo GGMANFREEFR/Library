@@ -1,5 +1,5 @@
 -- Database Schema: Mobile Book Borrowing & Returning System
--- 4 Relational Tables with Primary Keys (PK) and Foreign Keys (FK)
+-- 5 Relational Tables with Primary Keys (PK) and Foreign Keys (FK)
 
 PRAGMA foreign_keys = ON;
 
@@ -46,6 +46,19 @@ CREATE TABLE IF NOT EXISTS borrow_records (
     FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS book_reviews (
+    review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_id INTEGER NOT NULL,
+    member_id INTEGER NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (book_id, member_id),
+    FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_borrow_records_member ON borrow_records(member_id);
 CREATE INDEX IF NOT EXISTS idx_borrow_records_book ON borrow_records(book_id);
 CREATE INDEX IF NOT EXISTS idx_borrow_records_status ON borrow_records(status);
+CREATE INDEX IF NOT EXISTS idx_book_reviews_book ON book_reviews(book_id);

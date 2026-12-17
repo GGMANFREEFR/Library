@@ -2,9 +2,12 @@ const state = {
   session: { role: null, user: null },
   stats: null,
   books: [],
+  allBooks: [],
   myBorrows: [],
   adminMembers: [],
   adminBorrowed: [],
+  activeModalBookId: null,
+  modalSelectedRating: 5,
   filters: {
     q: '',
     status: 'all',
@@ -124,6 +127,18 @@ function switchAdminTab(tab) {
   if (tab === 'borrowed') loadAdminBorrowed();
 }
 
+function formatRatingText(book) {
+  if (!book.review_count) {
+    return '<span class="star-gold">☆</span> <span>ยังไม่มีรีวิว</span>';
+  }
+  return `<span class="star-gold">★</span> <span>${Number(book.avg_rating).toFixed(1)}</span> <span class="book-meta">(${book.review_count})</span>`;
+}
+
+function renderStarsString(rating) {
+  const n = Math.max(0, Math.min(5, Number(rating) || 0));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
 function renderFeaturedBookCard(book) {
   if (!book) {
     return '<div class="empty-state">ยังไม่มีหนังสือแนะนำในระบบ</div>';
@@ -151,8 +166,7 @@ function renderFeaturedBookCard(book) {
           <p class="featured-author">${escapeHtml(book.author)}</p>
         </div>
         <div class="rating-row">
-          <span class="star-gold">★★★★★</span>
-          <span>4.9</span>
+          ${formatRatingText(book)}
           <span class="book-meta">• ISBN ${escapeHtml(book.isbn.slice(-5))}</span>
         </div>
         <div class="genre-pills">
@@ -160,7 +174,7 @@ function renderFeaturedBookCard(book) {
           <span class="status-badge ${statusClass}">${statusText}</span>
         </div>
         <div class="featured-actions">
-          <button class="pill-mini-btn" type="button" data-open-book="${book.book_id}">•••</button>
+          <button class="pill-mini-btn" type="button" data-open-book="${book.book_id}">รีวิว (${book.review_count || 0})</button>
           ${ctaHtml}
         </div>
       </div>
@@ -179,7 +193,7 @@ function renderBookCard(book) {
   } else if (book.borrowed_by_me && book.active_record_id) {
     actionBtn = `<button class="btn btn-golden btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
   } else if (book.due_date) {
-    actionBtn = `<span class="book-meta">กำหนดคืน: ${escapeHtml(book.due_date.slice(0, 10))}</span>`;
+    actionBtn = `<span class="book-meta">คืน ${escapeHtml(book.due_date.slice(0, 10))}</span>`;
   }
 
   return `
@@ -190,22 +204,117 @@ function renderBookCard(book) {
       <div class="book-body">
         <div class="book-top-row">
           <span class="book-category">${escapeHtml(book.category)}</span>
-          <span class="book-meta"><span class="star-gold">★</span> 4.8</span>
+          <span class="book-meta">${formatRatingText(book)}</span>
         </div>
         <h4 class="book-title" data-open-book="${book.book_id}">${escapeHtml(book.title)}</h4>
         <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)} • ISBN: ${escapeHtml(book.isbn)}</div>
         <div class="book-footer">
           <span class="status-badge ${statusClass}">${statusText}</span>
-          ${actionBtn}
+          <div class="book-actions-inline">
+            <button class="pill-mini-btn" type="button" data-open-book="${book.book_id}">รีวิว (${book.review_count || 0})</button>
+            ${actionBtn}
+          </div>
         </div>
       </div>
     </article>
   `;
 }
 
+function renderStarPicker(selected) {
+  return [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<button class="star-pick-btn ${n <= selected ? 'active' : ''}" type="button" data-pick-star="${n}" aria-label="ให้ ${n} ดาว">★</button>`
+    )
+    .join('');
+}
+
+async function loadBookReviewsIntoModal(bookId) {
+  const area = document.getElementById('bookReviewsArea');
+  if (!area) return;
+  area.innerHTML = '<div class="empty-state">กำลังโหลดรีวิว...</div>';
+
+  try {
+    const data = await api(`/api/reviews?book_id=${bookId}`);
+    if (state.activeModalBookId !== Number(bookId)) return;
+
+    state.modalSelectedRating = data.my_review ? data.my_review.rating : 5;
+
+    const summaryEl = document.getElementById('modalRatingSummary');
+    if (summaryEl) {
+      summaryEl.innerHTML = data.review_count
+        ? `<span class="star-gold">${renderStarsString(Math.round(data.avg_rating))}</span> ${Number(data.avg_rating).toFixed(1)} • ${data.review_count} รีวิว`
+        : '<span class="book-meta">ยังไม่มีคะแนนรีวิว</span>';
+    }
+
+    let formHtml = '';
+    if (state.session.role === 'member') {
+      formHtml = `
+        <form id="reviewForm" class="review-form-box" data-review-book-id="${bookId}">
+          <div class="review-form-label">${data.my_review ? 'แก้ไขรีวิวของคุณ' : 'เขียนรีวิวหนังสือเล่มนี้'}</div>
+          <div class="star-picker" id="modalStarPicker">
+            ${renderStarPicker(state.modalSelectedRating)}
+          </div>
+          <textarea id="reviewCommentInput" class="review-textarea" maxlength="500" required placeholder="แบ่งปันความประทับใจหรือข้อคิดเห็นเกี่ยวกับหนังสือเล่มนี้...">${escapeHtml(data.my_review ? data.my_review.comment : '')}</textarea>
+          <button class="btn btn-primary btn-sm" type="submit">${data.my_review ? 'อัปเดตรีวิว' : 'ส่งรีวิว'}</button>
+        </form>
+      `;
+    } else {
+      formHtml = `
+        <div class="notice-card">
+          <p>เข้าสู่ระบบสมาชิกเพื่อเขียนรีวิวหนังสือเล่มนี้</p>
+          <button class="btn btn-primary btn-sm" type="button" data-login-for-review="1">เข้าสู่ระบบ</button>
+        </div>
+      `;
+    }
+
+    const listHtml = data.reviews.length
+      ? data.reviews
+          .map((r) => {
+            const canDelete = r.is_mine || state.session.role === 'admin';
+            return `
+            <article class="review-card">
+              <div class="review-card-top">
+                <div>
+                  <div class="review-author-name">${escapeHtml(r.member_name)}</div>
+                  <div class="review-author-meta">@${escapeHtml(r.member_username)}</div>
+                </div>
+                <div class="review-stars" aria-label="${r.rating} ดาว">${renderStarsString(r.rating)}</div>
+              </div>
+              <p class="review-comment">${escapeHtml(r.comment)}</p>
+              <div class="review-card-footer">
+                <span>${escapeHtml(r.created_at)}</span>
+                ${canDelete ? `<button class="review-delete-btn" type="button" data-delete-review="${r.review_id}">ลบรีวิว</button>` : ''}
+              </div>
+            </article>`;
+          })
+          .join('')
+      : '<div class="empty-state">ยังไม่มีรีวิว เป็นคนแรกที่รีวิวหนังสือเล่มนี้ได้เลย!</div>';
+
+    area.innerHTML = `
+      <div class="review-section">
+        <div class="review-section-header">
+          <h4>รีวิวจากผู้อ่าน</h4>
+          <span class="review-summary-pill">
+            <span class="star-gold">★</span>
+            ${data.review_count ? `${Number(data.avg_rating).toFixed(1)} (${data.review_count})` : '0 รีวิว'}
+          </span>
+        </div>
+        ${formHtml}
+        <div class="reviews-list">${listHtml}</div>
+      </div>
+    `;
+  } catch (err) {
+    area.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
 function openBookDetailModal(bookId) {
-  const book = state.books.find((b) => b.book_id === Number(bookId));
+  const id = Number(bookId);
+  const book = state.books.find((b) => b.book_id === id) || state.allBooks.find((b) => b.book_id === id);
   if (!book) return;
+  state.activeModalBookId = id;
+
   const isAvailable = book.status === 'available';
   const statusClass = isAvailable ? 'status-available' : 'status-borrowed';
   const statusText = isAvailable ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว';
@@ -226,6 +335,9 @@ function openBookDetailModal(bookId) {
     </div>
     <h3 id="modalBookTitle" class="modal-book-title">${escapeHtml(book.title)}</h3>
     <p class="modal-book-author">โดย ${escapeHtml(book.author)}</p>
+    <div id="modalRatingSummary" class="modal-meta-row">
+      ${book.review_count ? `<span class="star-gold">${renderStarsString(Math.round(book.avg_rating))}</span> ${Number(book.avg_rating).toFixed(1)} • ${book.review_count} รีวิว` : '<span class="book-meta">ยังไม่มีคะแนนรีวิว</span>'}
+    </div>
     <div class="modal-meta-row">
       <span class="outline-pill">${escapeHtml(book.category)}</span>
       <span class="outline-pill">ISBN ${escapeHtml(book.isbn)}</span>
@@ -237,12 +349,15 @@ function openBookDetailModal(bookId) {
       <div class="format-chip">SQLite<span>สถานะเรียลไทม์</span></div>
     </div>
     ${actionHtml}
+    <div id="bookReviewsArea"></div>
   `;
 
   document.getElementById('bookDetailModal').classList.remove('hidden');
+  loadBookReviewsIntoModal(id);
 }
 
 function closeBookDetailModal() {
+  state.activeModalBookId = null;
   document.getElementById('bookDetailModal').classList.add('hidden');
 }
 
@@ -349,6 +464,7 @@ async function loadBooks() {
     ? await api('/api/books')
     : { books };
   const allBooks = allUnfilteredRes.books;
+  state.allBooks = allBooks;
   const featured = allBooks.find((b) => b.status === 'available') || allBooks[0];
   document.getElementById('featuredBookCard').innerHTML = renderFeaturedBookCard(featured);
 
@@ -644,6 +760,68 @@ function bindEvents() {
       } catch (err) {
         showToast(err.message, 'error');
         returnBtn.disabled = false;
+      }
+      return;
+    }
+
+    const starBtn = e.target.closest('[data-pick-star]');
+    if (starBtn) {
+      state.modalSelectedRating = Number(starBtn.dataset.pickStar);
+      const picker = document.getElementById('modalStarPicker');
+      if (picker) picker.innerHTML = renderStarPicker(state.modalSelectedRating);
+      return;
+    }
+
+    const loginForReviewBtn = e.target.closest('[data-login-for-review]');
+    if (loginForReviewBtn) {
+      closeBookDetailModal();
+      switchView('account');
+      switchAuthTab('member-login');
+      return;
+    }
+
+    const deleteReviewBtn = e.target.closest('[data-delete-review]');
+    if (deleteReviewBtn) {
+      const reviewId = Number(deleteReviewBtn.dataset.deleteReview);
+      try {
+        deleteReviewBtn.disabled = true;
+        const res = await api(`/api/reviews?review_id=${reviewId}`, { method: 'DELETE' });
+        showToast(res.message || 'ลบรีวิวเรียบร้อยแล้ว');
+        await loadBooks();
+        if (state.activeModalBookId) {
+          await loadBookReviewsIntoModal(state.activeModalBookId);
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+        deleteReviewBtn.disabled = false;
+      }
+    }
+  });
+
+  // Submit book review inside modal
+  document.addEventListener('submit', async (e) => {
+    if (e.target && e.target.id === 'reviewForm') {
+      e.preventDefault();
+      const bookId = Number(e.target.dataset.reviewBookId);
+      const comment = document.getElementById('reviewCommentInput').value.trim();
+      if (!comment) {
+        showToast('กรุณาเขียนข้อความรีวิว', 'error');
+        return;
+      }
+      try {
+        const res = await api('/api/reviews', {
+          method: 'POST',
+          body: JSON.stringify({
+            book_id: bookId,
+            rating: state.modalSelectedRating,
+            comment
+          })
+        });
+        showToast(res.message || 'บันทึกรีวิวสำเร็จ');
+        await loadBooks();
+        await loadBookReviewsIntoModal(bookId);
+      } catch (err) {
+        showToast(err.message, 'error');
       }
     }
   });

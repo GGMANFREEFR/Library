@@ -185,3 +185,62 @@ test('2.2.11 - 2.2.14 Admin login, view members, add book, view borrowed books',
   assert.ok(borrowedRes.data.borrowed.length >= 2);
   assert.ok(borrowedRes.data.borrowed[0].member_name);
 });
+
+test('Book reviews: seed data, create, update, rating summary, and delete', async () => {
+  // Unauthenticated review post is rejected
+  const unauth = await request('/api/reviews', {
+    method: 'POST',
+    body: { book_id: 5, rating: 5, comment: 'ไม่ได้ล็อกอิน' }
+  });
+  assert.equal(unauth.status, 401);
+
+  // Seeded reviews exist on book 1
+  const seeded = await request('/api/reviews?book_id=1');
+  assert.equal(seeded.status, 200);
+  assert.ok(seeded.data.review_count >= 2);
+  assert.ok(seeded.data.avg_rating >= 4);
+
+  // Member login as somchai
+  const login = await request('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'somchai', password: '123456' }
+  });
+  assert.equal(login.status, 200);
+  const memberCookie = login.cookie;
+
+  // Create review on book 5
+  const createRes = await request('/api/reviews', {
+    method: 'POST',
+    cookie: memberCookie,
+    body: { book_id: 5, rating: 4, comment: 'เนื้อหา AI อ่านสนุก เข้าใจง่าย' }
+  });
+  assert.equal(createRes.status, 201);
+  assert.equal(createRes.data.review.rating, 4);
+  assert.equal(createRes.data.review_count, 1);
+  const reviewId = createRes.data.review.review_id;
+
+  // Update same member's review on book 5
+  const updateRes = await request('/api/reviews', {
+    method: 'POST',
+    cookie: memberCookie,
+    body: { book_id: 5, rating: 5, comment: 'อ่านซ้ำแล้วชอบมาก ให้ 5 ดาวเลยครับ' }
+  });
+  assert.equal(updateRes.status, 201);
+  assert.equal(updateRes.data.review.rating, 5);
+  assert.equal(updateRes.data.review_count, 1);
+
+  // Verify /api/books reflects avg_rating and review_count
+  const booksRes = await request('/api/books', { cookie: memberCookie });
+  const book5 = booksRes.data.books.find((b) => b.book_id === 5);
+  assert.equal(book5.avg_rating, 5);
+  assert.equal(book5.review_count, 1);
+
+  // Delete member's own review
+  const delRes = await request(`/api/reviews?review_id=${reviewId}`, {
+    method: 'DELETE',
+    cookie: memberCookie
+  });
+  assert.equal(delRes.status, 200);
+  assert.equal(delRes.data.review_count, 0);
+  assert.equal(delRes.data.avg_rating, null);
+});

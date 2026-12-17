@@ -312,10 +312,17 @@ function createAppServer(customDbPath) {
             `SELECT b.*,
                     br.record_id AS active_record_id,
                     br.member_id AS active_member_id,
-                    br.due_date AS active_due_date
+                    br.due_date AS active_due_date,
+                    COALESCE(rv.review_count, 0) AS review_count,
+                    rv.avg_rating AS avg_rating
              FROM books b
              LEFT JOIN borrow_records br
                ON br.book_id = b.book_id AND br.status = 'borrowed'
+             LEFT JOIN (
+               SELECT book_id, COUNT(*) AS review_count, ROUND(AVG(rating), 1) AS avg_rating
+               FROM book_reviews
+               GROUP BY book_id
+             ) rv ON rv.book_id = b.book_id
              ${whereClause}
              ORDER BY b.book_id DESC`
           )
@@ -333,10 +340,149 @@ function createAppServer(customDbPath) {
           created_at: r.created_at,
           active_record_id: session && session.role === 'member' && r.active_member_id === session.user.member_id ? r.active_record_id : null,
           borrowed_by_me: Boolean(session && session.role === 'member' && r.active_member_id === session.user.member_id),
-          due_date: r.active_due_date || null
+          due_date: r.active_due_date || null,
+          review_count: Number(r.review_count || 0),
+          avg_rating: r.avg_rating === null || r.avg_rating === undefined ? null : Number(r.avg_rating)
         }));
 
         return sendJson(res, 200, { books });
+      }
+
+      // Book Reviews: List for a book
+      if (method === 'GET' && pathname === '/api/reviews') {
+        const session = getSessionUser(req, db);
+        const book_id = Number(parsedUrl.searchParams.get('book_id'));
+        if (!Number.isInteger(book_id) || book_id <= 0) {
+          return sendJson(res, 400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
+        }
+
+        const book = db.prepare('SELECT book_id FROM books WHERE book_id = ?').get(book_id);
+        if (!book) {
+          return sendJson(res, 404, { error: 'ไม่พบข้อมูลหนังสือ' });
+        }
+
+        const rows = db
+          .prepare(
+            `SELECT r.review_id, r.book_id, r.member_id, r.rating, r.comment, r.created_at,
+                    m.full_name AS member_name, m.username AS member_username
+             FROM book_reviews r
+             JOIN members m ON m.member_id = r.member_id
+             WHERE r.book_id = ?
+             ORDER BY r.review_id DESC`
+          )
+          .all(book_id);
+
+        const summary = db
+          .prepare('SELECT COUNT(*) AS review_count, ROUND(AVG(rating), 1) AS avg_rating FROM book_reviews WHERE book_id = ?')
+          .get(book_id);
+
+        const reviews = rows.map((r) => ({
+          ...r,
+          is_mine: Boolean(session && session.role === 'member' && r.member_id === session.user.member_id)
+        }));
+        const my_review = reviews.find((r) => r.is_mine) || null;
+
+        return sendJson(res, 200, {
+          book_id,
+          review_count: Number(summary.review_count || 0),
+          avg_rating: summary.avg_rating === null || summary.avg_rating === undefined ? null : Number(summary.avg_rating),
+          reviews,
+          my_review
+        });
+      }
+
+      // Book Reviews: Create or update member review
+      if (method === 'POST' && pathname === '/api/reviews') {
+        const session = getSessionUser(req, db);
+        if (!session || session.role !== 'member') {
+          return sendJson(res, 401, { error: 'กรุณาเข้าสู่ระบบสมาชิกก่อนเขียนรีวิวหนังสือ' });
+        }
+
+        const body = await readJsonBody(req);
+        const book_id = Number(body.book_id);
+        const rating = Number(body.rating);
+        const comment = String(body.comment || '').trim().slice(0, 500);
+
+        if (!Number.isInteger(book_id) || book_id <= 0) {
+          return sendJson(res, 400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
+        }
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return sendJson(res, 400, { error: 'กรุณาให้คะแนนตั้งแต่ 1 ถึง 5 ดาว' });
+        }
+        if (!comment) {
+          return sendJson(res, 400, { error: 'กรุณาเขียนข้อความรีวิวหนังสือ' });
+        }
+
+        const book = db.prepare('SELECT book_id FROM books WHERE book_id = ?').get(book_id);
+        if (!book) {
+          return sendJson(res, 404, { error: 'ไม่พบข้อมูลหนังสือ' });
+        }
+
+        const now = formatLocalDateTime(new Date());
+        db.prepare(
+          `INSERT INTO book_reviews (book_id, member_id, rating, comment, created_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(book_id, member_id)
+           DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at`
+        ).run(book_id, session.user.member_id, rating, comment, now);
+
+        const review = db
+          .prepare(
+            `SELECT r.review_id, r.book_id, r.member_id, r.rating, r.comment, r.created_at,
+                    m.full_name AS member_name, m.username AS member_username
+             FROM book_reviews r
+             JOIN members m ON m.member_id = r.member_id
+             WHERE r.book_id = ? AND r.member_id = ?`
+          )
+          .get(book_id, session.user.member_id);
+
+        const summary = db
+          .prepare('SELECT COUNT(*) AS review_count, ROUND(AVG(rating), 1) AS avg_rating FROM book_reviews WHERE book_id = ?')
+          .get(book_id);
+
+        return sendJson(res, 201, {
+          message: 'บันทึกรีวิวหนังสือเรียบร้อยแล้ว',
+          review: { ...review, is_mine: true },
+          review_count: Number(summary.review_count || 0),
+          avg_rating: summary.avg_rating === null || summary.avg_rating === undefined ? null : Number(summary.avg_rating)
+        });
+      }
+
+      // Book Reviews: Delete own review (or admin)
+      if (method === 'DELETE' && pathname === '/api/reviews') {
+        const session = getSessionUser(req, db);
+        if (!session) {
+          return sendJson(res, 401, { error: 'กรุณาเข้าสู่ระบบก่อนลบรีวิว' });
+        }
+
+        let review_id = Number(parsedUrl.searchParams.get('review_id'));
+        if (!review_id) {
+          const body = await readJsonBody(req);
+          review_id = Number(body.review_id);
+        }
+        if (!Number.isInteger(review_id) || review_id <= 0) {
+          return sendJson(res, 400, { error: 'รหัสรีวิวไม่ถูกต้อง' });
+        }
+
+        const existing = db.prepare('SELECT * FROM book_reviews WHERE review_id = ?').get(review_id);
+        if (!existing) {
+          return sendJson(res, 404, { error: 'ไม่พบรีวิวนี้' });
+        }
+        if (session.role === 'member' && existing.member_id !== session.user.member_id) {
+          return sendJson(res, 403, { error: 'คุณไม่มีสิทธิ์ลบรีวิวของผู้อื่น' });
+        }
+
+        db.prepare('DELETE FROM book_reviews WHERE review_id = ?').run(review_id);
+        const summary = db
+          .prepare('SELECT COUNT(*) AS review_count, ROUND(AVG(rating), 1) AS avg_rating FROM book_reviews WHERE book_id = ?')
+          .get(existing.book_id);
+
+        return sendJson(res, 200, {
+          message: 'ลบรีวิวเรียบร้อยแล้ว',
+          book_id: existing.book_id,
+          review_count: Number(summary.review_count || 0),
+          avg_rating: summary.avg_rating === null || summary.avg_rating === undefined ? null : Number(summary.avg_rating)
+        });
       }
 
       // 2.2.8 Borrow Book

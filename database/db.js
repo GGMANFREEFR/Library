@@ -98,6 +98,36 @@ function seedDatabase(db) {
   }
 }
 
+function seedReviews(db) {
+  const reviewCount = db.prepare('SELECT COUNT(*) AS count FROM book_reviews').get().count;
+  if (reviewCount > 0) return;
+
+  const memberIds = db.prepare('SELECT member_id FROM members ORDER BY member_id ASC').all().map((r) => r.member_id);
+  const bookIds = db.prepare('SELECT book_id FROM books ORDER BY book_id ASC').all().map((r) => r.book_id);
+  if (memberIds.length < 3 || bookIds.length < 4) return;
+
+  const insertReview = db.prepare(
+    'INSERT OR IGNORE INTO book_reviews (book_id, member_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?)'
+  );
+  const sampleReviews = [
+    [bookIds[0], memberIds[0], 5, 'เนื้อหาทันสมัย อธิบายสถาปัตยกรรมเว็บแอปได้เข้าใจง่ายมากครับ', daysFromNow(-2)],
+    [bookIds[0], memberIds[1], 4, 'มีตัวอย่างโค้ดครบ เหมาะสำหรับนำไปต่อยอดทำโปรเจกต์จบ', daysFromNow(-1)],
+    [bookIds[1], memberIds[0], 5, 'อธิบายการออกแบบ ER-Diagram และการทำ Normalization ได้ละเอียดดีมาก', daysFromNow(-5)],
+    [bookIds[1], memberIds[2], 5, 'อ่านแล้วเข้าใจ Primary Key กับ Foreign Key ชัดเจนขึ้นเยอะเลย', daysFromNow(-4)],
+    [bookIds[2], memberIds[1], 4, 'ปูพื้นฐาน Mobile App ได้ดี มีภาพประกอบชัดเจน', daysFromNow(-1)],
+    [bookIds[3], memberIds[2], 5, 'ไอเดียการออกแบบ UX/UI บนมือถือสวยมาก ใช้เป็นแนวทางทำ UI ได้จริง', daysFromNow(-3)]
+  ];
+
+  db.exec('BEGIN');
+  try {
+    for (const r of sampleReviews) insertReview.run(...r);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 let dbInstance = null;
 
 function initDatabase(customDbPath = DB_PATH) {
@@ -108,6 +138,7 @@ function initDatabase(customDbPath = DB_PATH) {
   const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schemaSql);
   seedDatabase(db);
+  seedReviews(db);
   dbInstance = db;
   return db;
 }

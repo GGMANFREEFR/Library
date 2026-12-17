@@ -23,6 +23,8 @@
 erDiagram
     MEMBERS ||--o{ BORROW_RECORDS : "borrows"
     BOOKS ||--o{ BORROW_RECORDS : "is_borrowed_in"
+    MEMBERS ||--o{ BOOK_REVIEWS : "writes"
+    BOOKS ||--o{ BOOK_REVIEWS : "receives"
     ADMINS {
         INTEGER admin_id PK "รหัสผู้ดูแลระบบ"
         TEXT full_name "ชื่อ-นามสกุล"
@@ -59,6 +61,14 @@ erDiagram
         TEXT return_date "วันที่คืนจริง"
         TEXT status "สถานะ (borrowed / returned)"
         TEXT note "หมายเหตุ"
+    }
+    BOOK_REVIEWS {
+        INTEGER review_id PK "รหัสรีวิว"
+        INTEGER book_id FK "อ้างอิง books(book_id)"
+        INTEGER member_id FK "อ้างอิง members(member_id)"
+        INTEGER rating "คะแนน 1-5 ดาว"
+        TEXT comment "ข้อความรีวิว"
+        TEXT created_at "วันที่รีวิว"
     }
 ```
 

@@ -683,6 +683,13 @@ body {
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nowrap-isbn {
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .status-available {
@@ -770,13 +777,18 @@ body {
 .seg-btn {
   border: none;
   background: transparent;
-  padding: 9px 6px;
+  padding: 9px 4px;
   border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.segmented-control.three-col .seg-btn {
+  font-size: 11px;
 }
 
 .seg-btn.active {

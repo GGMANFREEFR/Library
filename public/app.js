@@ -206,7 +206,7 @@ function renderFeaturedBookCard(book) {
   const statusText = isAvailable ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว';
 
   let ctaHtml = `<button class="btn btn-secondary btn-sm" type="button" data-open-book="${book.book_id}">ดูรายละเอียด</button>`;
-  if (isAvailable) {
+  if (isAvailable && state.session.role !== 'admin') {
     ctaHtml = `<button class="btn btn-primary btn-sm" type="button" data-borrow-book="${book.book_id}">ยืมเลย</button>`;
   } else if (book.borrowed_by_me && book.active_record_id) {
     ctaHtml = `<button class="btn btn-golden btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
@@ -246,8 +246,10 @@ function renderBookCard(book) {
   const statusText = isAvailable ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว';
 
   let actionBtn = '';
-  if (isAvailable) {
+  if (isAvailable && state.session.role !== 'admin') {
     actionBtn = `<button class="btn btn-primary btn-sm" type="button" data-borrow-book="${book.book_id}">ยืมหนังสือ</button>`;
+  } else if (isAvailable && state.session.role === 'admin') {
+    actionBtn = `<button class="btn btn-secondary btn-sm" type="button" data-open-book="${book.book_id}">จัดการ</button>`;
   } else if (book.borrowed_by_me && book.active_record_id) {
     actionBtn = `<button class="btn btn-golden btn-sm" type="button" data-return-record="${book.active_record_id}">คืนหนังสือ</button>`;
   } else if (book.due_date) {
@@ -265,7 +267,7 @@ function renderBookCard(book) {
           <span class="book-meta">${formatRatingText(book)}</span>
         </div>
         <h4 class="book-title" data-open-book="${book.book_id}">${escapeHtml(book.title)}</h4>
-        <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)} • ISBN: ${escapeHtml(book.isbn)}</div>
+        <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)} • <span class="nowrap-isbn">ISBN: ${escapeHtml(book.isbn)}</span></div>
         <div class="book-footer">
           <span class="status-badge ${statusClass}">${statusText}</span>
           <div class="book-actions-inline">
@@ -653,7 +655,7 @@ async function loadMyBorrows() {
           <div class="record-header">
             <div>
               <h4 class="record-title">${escapeHtml(r.title)}</h4>
-              <div class="record-sub">ผู้แต่ง: ${escapeHtml(r.author)} • ISBN: ${escapeHtml(r.isbn)}</div>
+              <div class="record-sub">ผู้แต่ง: ${escapeHtml(r.author)} • <span class="nowrap-isbn">ISBN: ${escapeHtml(r.isbn)}</span></div>
             </div>
             <span class="status-badge ${overdue ? 'status-overdue' : 'status-borrowed'}">${overdue ? 'เกินกำหนดคืน' : 'กำลังยืม'}</span>
           </div>
@@ -719,7 +721,7 @@ async function loadAdminBorrowed() {
           <div class="record-header">
             <div>
               <h4 class="record-title">${escapeHtml(b.title)}</h4>
-              <div class="record-sub">ISBN: ${escapeHtml(b.isbn)} • ${escapeHtml(b.author)}</div>
+              <div class="record-sub"><span class="nowrap-isbn">ISBN: ${escapeHtml(b.isbn)}</span> • ${escapeHtml(b.author)}</div>
             </div>
             <span class="status-badge ${overdue ? 'status-overdue' : 'status-borrowed'}">${overdue ? 'เกินกำหนดคืน' : 'ถูกยืม'}</span>
           </div>

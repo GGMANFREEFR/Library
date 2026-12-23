@@ -208,6 +208,12 @@
       if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
         return resp(400, { error: 'ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษหรือตัวเลข 3-30 ตัวอักษร' });
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return resp(400, { error: 'รูปแบบอีเมลไม่ถูกต้อง' });
+      }
+      if (phone.replace(/\D/g, '').length < 9) {
+        return resp(400, { error: 'กรุณากรอกเบอร์โทรศัพท์อย่างน้อย 9 หลัก' });
+      }
       if (db.members.some((m) => m.username === username || m.email === email)) {
         return resp(409, { error: 'ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้งานแล้ว' });
       }
@@ -389,9 +395,13 @@
         return resp(401, { error: 'กรุณาเข้าสู่ระบบสมาชิกก่อนทำการยืมหนังสือ' });
       }
       const book_id = Number(body.book_id);
-      const days = Math.min(30, Math.max(1, Number(body.days || 7)));
+      const rawDays = body.days === undefined || body.days === null || body.days === '' ? 7 : Number(body.days);
       const note = String(body.note || '').trim().slice(0, 200);
       if (!Number.isInteger(book_id) || book_id <= 0) return resp(400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
+      if (!Number.isInteger(rawDays) || rawDays < 1 || rawDays > 30) {
+        return resp(400, { error: 'ระยะเวลายืมต้องอยู่ระหว่าง 1 ถึง 30 วัน' });
+      }
+      const days = rawDays;
 
       const book = db.books.find((b) => b.book_id === book_id);
       if (!book) return resp(404, { error: 'ไม่พบข้อมูลหนังสือ' });
@@ -492,6 +502,22 @@
       db.books.push(book);
       saveDb(db);
       return resp(201, { message: 'เพิ่มรายการหนังสือเรียบร้อยแล้ว', book });
+    }
+
+    if (method === 'DELETE' && pathname === '/api/admin/books') {
+      if (!session || session.role !== 'admin') return resp(403, { error: 'สำหรับผู้ดูแลระบบเท่านั้น' });
+      const book_id = Number(url.searchParams.get('book_id') || body.book_id);
+      if (!Number.isInteger(book_id) || book_id <= 0) return resp(400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
+      const idx = db.books.findIndex((b) => b.book_id === book_id);
+      if (idx === -1) return resp(404, { error: 'ไม่พบข้อมูลหนังสือ' });
+      if (db.books[idx].status === 'borrowed') {
+        return resp(409, { error: 'ไม่สามารถลบหนังสือที่กำลังถูกยืมอยู่ได้' });
+      }
+      db.books.splice(idx, 1);
+      db.borrow_records = db.borrow_records.filter((r) => r.book_id !== book_id);
+      db.book_reviews = db.book_reviews.filter((r) => r.book_id !== book_id);
+      saveDb(db);
+      return resp(200, { message: 'ลบรายการหนังสือเรียบร้อยแล้ว', book_id });
     }
 
     if (method === 'GET' && pathname === '/api/admin/borrowed') {

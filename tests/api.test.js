@@ -309,4 +309,91 @@ test('GitHub Pages client-side fallback (local-api.js) full flow', async () => {
     })
   });
   assert.equal(addBook.status, 201);
+
+  const delBook = await localApi(`/api/admin/books?book_id=${addBook.data.book.book_id}`, {
+    method: 'DELETE'
+  });
+  assert.equal(delBook.status, 200);
+});
+
+test('Security headers, input validation, and admin book deletion guards', async () => {
+  // Security headers present on static & API responses
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+  assert.equal(healthRes.headers.get('cache-control'), 'no-store');
+
+  // Malformed JSON returns 400 (not 500)
+  const badJsonRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{bad json'
+  });
+  assert.equal(badJsonRes.status, 400);
+
+  // Invalid email / phone rejected
+  const badEmail = await request('/api/auth/register', {
+    method: 'POST',
+    body: {
+      full_name: 'Bad Email',
+      username: 'bademail01',
+      email: 'not-an-email',
+      phone: '0812345678',
+      password: 'password123'
+    }
+  });
+  assert.equal(badEmail.status, 400);
+
+  const badPhone = await request('/api/auth/register', {
+    method: 'POST',
+    body: {
+      full_name: 'Bad Phone',
+      username: 'badphone01',
+      email: 'good@example.com',
+      phone: '123',
+      password: 'password123'
+    }
+  });
+  assert.equal(badPhone.status, 400);
+
+  // Invalid borrow days rejected (NaN / out of range)
+  const memberLogin = await request('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'somchai', password: '123456' }
+  });
+  const badDays = await request('/api/borrow', {
+    method: 'POST',
+    cookie: memberLogin.cookie,
+    body: { book_id: 2, days: 'abc' }
+  });
+  assert.equal(badDays.status, 400);
+
+  // Admin delete book: blocked if borrowed, succeeds if available
+  const adminLogin = await request('/api/auth/admin-login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin1234' }
+  });
+  const delBorrowed = await request('/api/admin/books?book_id=1', {
+    method: 'DELETE',
+    cookie: adminLogin.cookie
+  });
+  assert.equal(delBorrowed.status, 409);
+
+  const created = await request('/api/admin/books', {
+    method: 'POST',
+    cookie: adminLogin.cookie,
+    body: {
+      isbn: '978-616-888-777-6',
+      title: 'Temp Book For Delete',
+      author: 'Tester',
+      category: 'Test'
+    }
+  });
+  assert.equal(created.status, 201);
+  const delOk = await request(`/api/admin/books?book_id=${created.data.book.book_id}`, {
+    method: 'DELETE',
+    cookie: adminLogin.cookie
+  });
+  assert.equal(delOk.status, 200);
 });

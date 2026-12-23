@@ -700,6 +700,17 @@ body {
   color: var(--text-secondary);
 }
 
+.status-overdue {
+  background: #fee2e2;
+  color: var(--red);
+}
+
+.modal-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* Record Cards */
 .record-card {
   background: var(--surface);

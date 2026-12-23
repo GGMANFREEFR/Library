@@ -213,6 +213,11 @@
             <h3>ประวัติการยืม-คืนหนังสือ</h3>
             <span id="historyCountBadge" class="count-chip">0 รายการ</span>
           </div>
+          <div class="filter-pills" id="historyStatusFilters">
+            <button class="pill active" type="button" data-history-status="all">ทั้งหมด</button>
+            <button class="pill" type="button" data-history-status="borrowed">กำลังยืม</button>
+            <button class="pill" type="button" data-history-status="returned">คืนแล้ว</button>
+          </div>
           <div id="historyAuthNotice" class="notice-card hidden">
             <p>กรุณาเข้าสู่ระบบสมาชิกเพื่อดูประวัติการยืม-คืนหนังสือของคุณ</p>
             <button class="btn btn-primary btn-sm" type="button" data-nav="account">เข้าสู่ระบบ</button>
@@ -310,6 +315,7 @@
             <div class="detail-card">
               <div class="detail-row"><span>อีเมล</span><strong id="profileMemberEmail">-</strong></div>
               <div class="detail-row"><span>เบอร์โทรศัพท์</span><strong id="profileMemberPhone">-</strong></div>
+              <div class="detail-row"><span>กำลังยืม / ยืมสะสม</span><strong id="profileMemberBorrowStats">0 เล่ม / 0 ครั้ง</strong></div>
               <div class="detail-row"><span>วันที่สมัคร</span><strong id="profileMemberCreated">-</strong></div>
             </div>
             <div class="action-stack">

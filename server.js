@@ -12,7 +12,7 @@ const {
 } = require('./database/db');
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SECRET_PATH = path.join(__dirname, 'database', '.session_secret');
 
@@ -68,8 +68,12 @@ function parseCookies(req) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
-    const val = decodeURIComponent(part.slice(idx + 1).trim());
-    cookies[key] = val;
+    const rawVal = part.slice(idx + 1).trim();
+    try {
+      cookies[key] = decodeURIComponent(rawVal);
+    } catch {
+      cookies[key] = rawVal;
+    }
   }
   return cookies;
 }
@@ -107,57 +111,85 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin'
+};
+
 function sendJson(res, statusCode, data) {
   const body = JSON.stringify(data);
   res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
+    'Cache-Control': 'no-store',
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body)
   });
   res.end(body);
 }
 
+class HttpError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
       raw += chunk;
       if (raw.length > 1024 * 1024) {
-        reject(new Error('Payload too large'));
+        settled = true;
+        req.destroy();
+        reject(new HttpError(413, 'ขนาดข้อมูลเกินที่กำหนด'));
       }
     });
     req.on('end', () => {
+      if (settled) return;
       if (!raw) return resolve({});
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(new Error('Invalid JSON body'));
+        reject(new HttpError(400, 'รูปแบบข้อมูล JSON ไม่ถูกต้อง'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
   });
 }
 
 function serveStatic(req, res, pathname) {
   const safePath = pathname === '/' ? '/index.html' : pathname;
   const resolved = path.resolve(PUBLIC_DIR, `.${safePath}`);
-  if (!resolved.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403);
+  if (resolved !== PUBLIC_DIR && !resolved.startsWith(PUBLIC_DIR + path.sep)) {
+    res.writeHead(403, SECURITY_HEADERS);
     res.end('Forbidden');
     return;
   }
   fs.readFile(resolved, (err, content) => {
     if (err) {
       if (err.code === 'ENOENT') {
-        res.writeHead(404);
+        res.writeHead(404, SECURITY_HEADERS);
         res.end('Not Found');
       } else {
-        res.writeHead(500);
+        res.writeHead(500, SECURITY_HEADERS);
         res.end('Server Error');
       }
       return;
     }
     const ext = path.extname(resolved).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream'
+    });
     res.end(content);
   });
 }
@@ -216,6 +248,12 @@ function createAppServer(customDbPath) {
         }
         if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
           return sendJson(res, 400, { error: 'ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษหรือตัวเลข 3-30 ตัวอักษร' });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return sendJson(res, 400, { error: 'รูปแบบอีเมลไม่ถูกต้อง' });
+        }
+        if (phone.replace(/\D/g, '').length < 9) {
+          return sendJson(res, 400, { error: 'กรุณากรอกเบอร์โทรศัพท์อย่างน้อย 9 หลัก' });
         }
 
         const existing = db
@@ -494,12 +532,16 @@ function createAppServer(customDbPath) {
 
         const body = await readJsonBody(req);
         const book_id = Number(body.book_id);
-        const days = Math.min(30, Math.max(1, Number(body.days || 7)));
+        const rawDays = body.days === undefined || body.days === null || body.days === '' ? 7 : Number(body.days);
         const note = String(body.note || '').trim().slice(0, 200);
 
         if (!Number.isInteger(book_id) || book_id <= 0) {
           return sendJson(res, 400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
         }
+        if (!Number.isInteger(rawDays) || rawDays < 1 || rawDays > 30) {
+          return sendJson(res, 400, { error: 'ระยะเวลายืมต้องอยู่ระหว่าง 1 ถึง 30 วัน' });
+        }
+        const days = rawDays;
 
         db.exec('BEGIN IMMEDIATE');
         try {
@@ -665,6 +707,34 @@ function createAppServer(customDbPath) {
         return sendJson(res, 201, { message: 'เพิ่มรายการหนังสือเรียบร้อยแล้ว', book });
       }
 
+      // Admin - Delete Book (only if not currently borrowed)
+      if (method === 'DELETE' && pathname === '/api/admin/books') {
+        const session = getSessionUser(req, db);
+        if (!session || session.role !== 'admin') {
+          return sendJson(res, 403, { error: 'สำหรับผู้ดูแลระบบเท่านั้น' });
+        }
+
+        let book_id = Number(parsedUrl.searchParams.get('book_id'));
+        if (!book_id) {
+          const body = await readJsonBody(req);
+          book_id = Number(body.book_id);
+        }
+        if (!Number.isInteger(book_id) || book_id <= 0) {
+          return sendJson(res, 400, { error: 'รหัสหนังสือไม่ถูกต้อง' });
+        }
+
+        const book = db.prepare('SELECT * FROM books WHERE book_id = ?').get(book_id);
+        if (!book) {
+          return sendJson(res, 404, { error: 'ไม่พบข้อมูลหนังสือ' });
+        }
+        if (book.status === 'borrowed') {
+          return sendJson(res, 409, { error: 'ไม่สามารถลบหนังสือที่กำลังถูกยืมอยู่ได้' });
+        }
+
+        db.prepare('DELETE FROM books WHERE book_id = ?').run(book_id);
+        return sendJson(res, 200, { message: 'ลบรายการหนังสือเรียบร้อยแล้ว', book_id });
+      }
+
       // 2.2.14 Admin - Borrowed Books
       if (method === 'GET' && pathname === '/api/admin/borrowed') {
         const session = getSessionUser(req, db);
@@ -690,6 +760,9 @@ function createAppServer(customDbPath) {
 
       return sendJson(res, 404, { error: 'API endpoint not found' });
     } catch (err) {
+      if (err instanceof HttpError) {
+        return sendJson(res, err.statusCode, { error: err.message });
+      }
       console.error('Server error:', err);
       return sendJson(res, 500, { error: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
     }

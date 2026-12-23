@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#242424" />
   <title>Hedwig Library • ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่</title>
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -44,6 +44,10 @@
 
       <!-- Main Scrollable Content -->
       <main id="mainContent" class="app-main">
+        <div id="localModeBar" class="local-mode-bar hidden">
+          <span>โหมด GitHub Pages (เก็บข้อมูลในเบราว์เซอร์)</span>
+          <button id="resetDemoDataBtn" type="button" class="chip-action">รีเซ็ตข้อมูล</button>
+        </div>
         <!-- View 1: Home Page (2.2.3) -->
         <section id="view-home" class="view active">
           <div class="editorial-intro">
@@ -435,6 +439,7 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="/app.js"></script>
+  <script src="./local-api.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

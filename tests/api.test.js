@@ -244,3 +244,69 @@ test('Book reviews: seed data, create, update, rating summary, and delete', asyn
   assert.equal(delRes.data.review_count, 0);
   assert.equal(delRes.data.avg_rating, null);
 });
+
+test('GitHub Pages client-side fallback (local-api.js) full flow', async () => {
+  const vm = require('node:vm');
+  const store = new Map();
+  const fakeWindow = {
+    URL,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k)
+    }
+  };
+  fakeWindow.window = fakeWindow;
+  const code = fs.readFileSync(path.join(__dirname, '..', 'public', 'local-api.js'), 'utf8');
+  vm.runInNewContext(code, fakeWindow);
+
+  const localApi = fakeWindow.localLibraryApi;
+  assert.equal(typeof localApi, 'function');
+
+  const stats = await localApi('/api/stats');
+  assert.equal(stats.status, 200);
+  assert.equal(stats.data.total_books, 8);
+  assert.equal(stats.data.total_members, 4);
+
+  const login = await localApi('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'somchai', password: '123456' })
+  });
+  assert.equal(login.status, 200);
+
+  const borrow = await localApi('/api/borrow', {
+    method: 'POST',
+    body: JSON.stringify({ book_id: 2, days: 7, note: 'GitHub Pages test' })
+  });
+  assert.equal(borrow.status, 201);
+
+  const review = await localApi('/api/reviews', {
+    method: 'POST',
+    body: JSON.stringify({ book_id: 5, rating: 5, comment: 'ใช้งานบน GitHub Pages ได้เลย' })
+  });
+  assert.equal(review.status, 201);
+  assert.equal(review.data.avg_rating, 5);
+
+  const ret = await localApi('/api/return', {
+    method: 'POST',
+    body: JSON.stringify({ record_id: borrow.data.record.record_id })
+  });
+  assert.equal(ret.status, 200);
+
+  const adminLogin = await localApi('/api/auth/admin-login', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'admin', password: 'admin1234' })
+  });
+  assert.equal(adminLogin.status, 200);
+
+  const addBook = await localApi('/api/admin/books', {
+    method: 'POST',
+    body: JSON.stringify({
+      isbn: '978-616-111-222-3',
+      title: 'Static Mode Book',
+      author: 'Tester',
+      category: 'Web'
+    })
+  });
+  assert.equal(addBook.status, 201);
+});

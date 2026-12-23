@@ -1,7 +1,7 @@
 {
   "name": "Hedwig Library • ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่",
   "short_name": "Hedwig Library",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#242424"

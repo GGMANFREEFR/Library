@@ -8,6 +8,8 @@ const state = {
   adminBorrowed: [],
   activeModalBookId: null,
   modalSelectedRating: 5,
+  pendingBorrowBookId: null,
+  useLocalFallback: false,
   filters: {
     q: '',
     status: 'all',
@@ -46,7 +48,38 @@ function showToast(message, type = 'success') {
   }, 2800);
 }
 
+async function detectBackendMode() {
+  const isStaticHost =
+    window.location.protocol === 'file:' ||
+    window.location.hostname.endsWith('.github.io');
+
+  if (isStaticHost) {
+    state.useLocalFallback = true;
+  } else {
+    try {
+      const res = await fetch('/api/health', { credentials: 'same-origin' });
+      const contentType = res.headers.get('content-type') || '';
+      state.useLocalFallback = !(res.ok && contentType.includes('application/json'));
+    } catch {
+      state.useLocalFallback = true;
+    }
+  }
+
+  const localBar = document.getElementById('localModeBar');
+  if (localBar) {
+    localBar.classList.toggle('hidden', !state.useLocalFallback);
+  }
+}
+
 async function api(path, options = {}) {
+  if (state.useLocalFallback && typeof window.localLibraryApi === 'function') {
+    const localRes = await window.localLibraryApi(path, options);
+    if (!localRes.ok) {
+      throw new Error((localRes.data && localRes.data.error) || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    }
+    return localRes.data;
+  }
+
   const res = await fetch(path, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     credentials: 'same-origin',
@@ -89,8 +122,9 @@ function switchView(viewName, options = {}) {
     switchBorrowTab(options.subtab);
   }
   if (options.preselectBookId) {
+    state.pendingBorrowBookId = String(options.preselectBookId);
     const select = document.getElementById('borrowBookSelect');
-    if (select) select.value = String(options.preselectBookId);
+    if (select) select.value = state.pendingBorrowBookId;
   }
 
   refreshViewData(viewName);
@@ -496,7 +530,10 @@ async function loadBorrowSelectOptions(allBooksCache) {
       .map((b) => `<option value="${b.book_id}">${escapeHtml(b.title)} — ${escapeHtml(b.author)}</option>`)
       .join('');
 
-    if (currentVal && books.some((b) => String(b.book_id) === currentVal)) {
+    if (state.pendingBorrowBookId && books.some((b) => String(b.book_id) === state.pendingBorrowBookId)) {
+      select.value = state.pendingBorrowBookId;
+      state.pendingBorrowBookId = null;
+    } else if (currentVal && books.some((b) => String(b.book_id) === currentVal)) {
       select.value = currentVal;
     }
   }
@@ -681,6 +718,10 @@ function bindEvents() {
     if (modalBorrowBtn) {
       const bookId = modalBorrowBtn.dataset.modalBorrow;
       closeBookDetailModal();
+      if (state.session.role === 'admin') {
+        showToast('บัญชีผู้ดูแลระบบไม่สามารถยืมหนังสือได้ กรุณาเข้าสู่ระบบสมาชิก', 'error');
+        return;
+      }
       if (state.session.role !== 'member') {
         showToast('กรุณาเข้าสู่ระบบสมาชิกก่อนทำการยืมหนังสือ', 'error');
         switchView('account');
@@ -735,6 +776,10 @@ function bindEvents() {
     const borrowBookBtn = e.target.closest('[data-borrow-book]');
     if (borrowBookBtn) {
       const bookId = borrowBookBtn.dataset.borrowBook;
+      if (state.session.role === 'admin') {
+        showToast('บัญชีผู้ดูแลระบบไม่สามารถยืมหนังสือได้ กรุณาเข้าสู่ระบบสมาชิก', 'error');
+        return;
+      }
       if (state.session.role !== 'member') {
         showToast('กรุณาเข้าสู่ระบบสมาชิกก่อนทำการยืมหนังสือ', 'error');
         switchView('account');
@@ -830,6 +875,24 @@ function bindEvents() {
   document.getElementById('bookDetailModal').addEventListener('click', (e) => {
     if (e.target.id === 'bookDetailModal') closeBookDetailModal();
   });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.activeModalBookId) {
+      closeBookDetailModal();
+    }
+  });
+
+  const resetDemoBtn = document.getElementById('resetDemoDataBtn');
+  if (resetDemoBtn) {
+    resetDemoBtn.addEventListener('click', async () => {
+      if (typeof window.resetLocalLibraryDemo === 'function') {
+        window.resetLocalLibraryDemo();
+        await loadSession();
+        await refreshAll();
+        showToast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว');
+        switchView('home');
+      }
+    });
+  }
 
   document.getElementById('headerUserBtn').addEventListener('click', () => {
     switchView('account');
@@ -854,9 +917,11 @@ function bindEvents() {
   // Catalog search input
   let searchTimer;
   document.getElementById('bookSearchInput').addEventListener('input', (e) => {
+    const val = e.target.value;
+    document.getElementById('homeQuickSearch').value = val;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-      state.filters.q = e.target.value.trim();
+      state.filters.q = val.trim();
       loadBooks();
     }, 200);
   });
@@ -1001,6 +1066,7 @@ function bindEvents() {
 async function initApp() {
   bindEvents();
   try {
+    await detectBackendMode();
     await loadSession();
     await refreshAll();
   } catch (err) {

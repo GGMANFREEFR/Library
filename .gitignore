@@ -5,3 +5,4 @@ database/*.db-wal
 database/.session_secret
 .DS_Store
 Thumbs.db
+~$*.docx

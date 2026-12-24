@@ -369,6 +369,19 @@ test('Security headers, input validation, and admin book deletion guards', async
   });
   assert.equal(badDays.status, 400);
 
+  // Search by "ISBN: ..." prefix, compact ISBN, and book ID
+  const byPrefixedIsbn = await request('/api/books?q=' + encodeURIComponent('ISBN: 978-616-010-108-0'));
+  assert.equal(byPrefixedIsbn.status, 200);
+  assert.equal(byPrefixedIsbn.data.books.length, 1);
+  assert.equal(byPrefixedIsbn.data.books[0].book_id, 8);
+
+  const byCompactIsbn = await request('/api/books?q=9786160101080');
+  assert.equal(byCompactIsbn.data.books.length, 1);
+
+  const byBookId = await request('/api/books?q=' + encodeURIComponent('#8'));
+  assert.equal(byBookId.data.books.length, 1);
+  assert.equal(byBookId.data.books[0].book_id, 8);
+
   // Admin delete book: blocked if borrowed, succeeds if available
   const adminLogin = await request('/api/auth/admin-login', {
     method: 'POST',

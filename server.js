@@ -334,9 +334,15 @@ function createAppServer(customDbPath) {
         const params = [];
 
         if (q) {
-          conditions.push('(LOWER(b.title) LIKE ? OR LOWER(b.author) LIKE ? OR LOWER(b.isbn) LIKE ? OR LOWER(b.category) LIKE ?)');
-          const like = `%${q}%`;
-          params.push(like, like, like, like);
+          const normalizedQ = q.replace(/^isbn\s*:\s*/i, '').trim();
+          const compactQ = normalizedQ.replace(/-/g, '');
+          const idQ = normalizedQ.replace(/^#/, '');
+          const like = `%${normalizedQ || q}%`;
+          const compactLike = `%${compactQ || normalizedQ || q}%`;
+          conditions.push(
+            "(LOWER(b.title) LIKE ? OR LOWER(b.author) LIKE ? OR LOWER(b.isbn) LIKE ? OR REPLACE(LOWER(b.isbn), '-', '') LIKE ? OR LOWER(b.category) LIKE ? OR CAST(b.book_id AS TEXT) = ?)"
+          );
+          params.push(like, like, like, compactLike, like, idQ);
         }
         if (status === 'available' || status === 'borrowed') {
           conditions.push('b.status = ?');

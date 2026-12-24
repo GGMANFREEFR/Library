@@ -290,13 +290,20 @@
 
       let filtered = [...db.books];
       if (q) {
-        filtered = filtered.filter(
-          (b) =>
-            b.title.toLowerCase().includes(q) ||
-            b.author.toLowerCase().includes(q) ||
-            b.isbn.toLowerCase().includes(q) ||
-            b.category.toLowerCase().includes(q)
-        );
+        const normalizedQ = q.replace(/^isbn\s*:\s*/i, '').trim();
+        const compactQ = normalizedQ.replace(/-/g, '');
+        const idQ = normalizedQ.replace(/^#/, '');
+        filtered = filtered.filter((b) => {
+          const compactIsbn = b.isbn.toLowerCase().replace(/-/g, '');
+          return (
+            b.title.toLowerCase().includes(normalizedQ) ||
+            b.author.toLowerCase().includes(normalizedQ) ||
+            b.isbn.toLowerCase().includes(normalizedQ) ||
+            (compactQ && compactIsbn.includes(compactQ)) ||
+            b.category.toLowerCase().includes(normalizedQ) ||
+            String(b.book_id) === idQ
+          );
+        });
       }
       if (status === 'available' || status === 'borrowed') {
         filtered = filtered.filter((b) => b.status === status);

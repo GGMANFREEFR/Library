@@ -74,7 +74,7 @@ test('2.2.3 - 2.2.10 Member registration, login, book status, borrow, return, an
   const htmlRes = await fetch(`${baseUrl}/`);
   assert.equal(htmlRes.status, 200);
   const html = await htmlRes.text();
-  assert.match(html, /ห้องสมุดออนไลน์บนอุปกรณ์เคลื่อนที่/);
+  assert.match(html, /ห้องสมุดออนไลน์/);
 
   // 2.2.4 Register a new member
   const reg = await request('/api/auth/register', {

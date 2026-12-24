@@ -3,34 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#242424" />
-  <title>ห้องสมุดออนไลน์ • ระบบยืม-คืนหนังสือ</title>
+  <meta name="theme-color" content="#1b4332" />
+  <title>บรรณารักษ์ • ห้องสมุดออนไลน์</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-viewport">
     <div class="mobile-shell">
-      <!-- Top App Bar (Hedwig Explore Style) -->
+      <!-- Top App Bar -->
       <header class="app-header">
         <button class="brand-mark-btn" type="button" data-nav="home" aria-label="หน้าหลัก">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
         </button>
 
         <div class="header-center">
           <h1 class="brand-title" id="headerPageTitle">หน้าหลัก</h1>
-          <p class="brand-subtitle">ห้องสมุดออนไลน์บนอุปกรณ์เคลื่อนที่</p>
+          <p class="brand-subtitle">ห้องสมุดออนไลน์</p>
         </div>
 
         <button id="headerUserBtn" class="header-user-pill" type="button" aria-label="บัญชีผู้ใช้">
           <span class="header-user-circle">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
@@ -42,107 +42,84 @@
 
       <!-- Main Scrollable Content -->
       <main id="mainContent" class="app-main">
-        <!-- View 1: Home Page (2.2.3) -->
+        <!-- View 1: Home Page -->
         <section id="view-home" class="view active">
-          <div class="editorial-intro">
-            <span class="golden-badge">ห้องสมุดออนไลน์</span>
-            <h2 id="heroGreeting">ยินดีต้อนรับสู่ห้องสมุด</h2>
-            <p class="hero-desc">ค้นหาหนังสือ ตรวจสอบสถานะ และทำรายการยืม-คืนได้ทุกที่</p>
+          <div class="home-greeting-row">
+            <div>
+              <p class="greeting-kicker">ห้องสมุดประจำวัน</p>
+              <h2 id="heroGreeting" class="greeting-title">ยินดีต้อนรับสู่ห้องสมุด</h2>
+            </div>
+            <button id="heroAuthBtn" class="pill-mini-btn" type="button" data-nav="account">เข้าสู่ระบบ</button>
           </div>
 
           <div class="search-box hedwig-search">
-            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input id="homeQuickSearch" type="search" placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือรหัส ISBN..." />
           </div>
 
-          <!-- Book of the day (Featured Split Card) -->
+          <!-- Compact Library Pulse Strip -->
+          <div class="pulse-strip">
+            <div class="pulse-item">
+              <span class="pulse-num" id="statTotalBooks">0</span>
+              <span class="pulse-label">หนังสือทั้งหมด</span>
+            </div>
+            <span class="pulse-divider"></span>
+            <div class="pulse-item">
+              <span class="pulse-num available" id="statAvailableBooks">0</span>
+              <span class="pulse-label">ว่างพร้อมยืม</span>
+            </div>
+            <span class="pulse-divider"></span>
+            <div class="pulse-item">
+              <span class="pulse-num borrowed" id="statBorrowedBooks">0</span>
+              <span class="pulse-label">ถูกยืมอยู่</span>
+            </div>
+            <span class="pulse-divider"></span>
+            <div class="pulse-item">
+              <span class="pulse-num" id="statTotalMembers">0</span>
+              <span class="pulse-label">สมาชิก</span>
+            </div>
+          </div>
+
+          <!-- Active Member Borrow Banner (if any) -->
+          <div id="homeActiveBorrowBanner" class="active-borrow-banner hidden"></div>
+
+          <!-- Featured Book -->
           <div class="section-header">
-            <h3>หนังสือแนะนำประจำวัน</h3>
-            <button id="heroAuthBtn" class="pill-mini-btn" type="button" data-nav="account">เข้าสู่ระบบ / สมัคร</button>
+            <h3>หนังสือแนะนำ</h3>
+            <button class="link-btn" type="button" data-nav="books">ดูคลังทั้งหมด &rarr;</button>
           </div>
           <div id="featuredBookCard" class="featured-book-slot"></div>
 
-          <!-- Compact Editorial Stats -->
-          <div class="stats-grid">
-            <div class="stat-card">
-              <span class="stat-dot-indicator"></span>
-              <span class="stat-value" id="statTotalBooks">0</span>
-              <span class="stat-label">หนังสือทั้งหมด</span>
-            </div>
-            <div class="stat-card stat-green">
-              <span class="stat-dot-indicator golden"></span>
-              <span class="stat-value" id="statAvailableBooks">0</span>
-              <span class="stat-label">ว่างพร้อมยืม</span>
-            </div>
-            <div class="stat-card stat-amber">
-              <span class="stat-dot-indicator dark"></span>
-              <span class="stat-value" id="statBorrowedBooks">0</span>
-              <span class="stat-label">ถูกยืมอยู่</span>
-            </div>
-            <div class="stat-card stat-purple">
-              <span class="stat-dot-indicator muted"></span>
-              <span class="stat-value" id="statTotalMembers">0</span>
-              <span class="stat-label">สมาชิก</span>
-            </div>
-          </div>
-
+          <!-- Horizontal Bookshelf Carousel -->
           <div class="section-header">
-            <h3>บริการด่วน</h3>
+            <h3>ชั้นหนังสือใหม่</h3>
+            <button class="link-btn" type="button" data-nav="books">ทั้งหมด &rarr;</button>
           </div>
-          <div class="quick-menu-grid">
-            <button class="quick-item" type="button" data-nav="books">
-              <span class="quick-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              </span>
-              <span class="quick-title">รายการหนังสือ</span>
-              <span class="quick-sub">ดูสถานะว่าง / ถูกยืม</span>
-            </button>
-            <button class="quick-item" type="button" data-nav="borrow" data-subtab="borrow">
-              <span class="quick-icon-wrap accent">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
-              </span>
-              <span class="quick-title">ยืมหนังสือ</span>
-              <span class="quick-sub">ทำรายการยืมใหม่</span>
-            </button>
-            <button class="quick-item" type="button" data-nav="borrow" data-subtab="return">
-              <span class="quick-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
-              </span>
-              <span class="quick-title">คืนหนังสือ</span>
-              <span class="quick-sub">ส่งคืนรายการที่ยืม</span>
-            </button>
-            <button class="quick-item" type="button" data-nav="history">
-              <span class="quick-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              </span>
-              <span class="quick-title">ประวัติยืม-คืน</span>
-              <span class="quick-sub">ตรวจสอบย้อนหลัง</span>
-            </button>
-          </div>
+          <div id="homeBooksShelf" class="book-shelf-row"></div>
 
+          <!-- Quick Browse List -->
           <div class="section-header">
-            <h3>คลังหนังสือล่าสุด</h3>
-            <button class="link-btn" type="button" data-nav="books">ดูทั้งหมด &rarr;</button>
+            <h3>รายการหนังสือล่าสุด</h3>
           </div>
           <div id="homeBooksPreview" class="book-list"></div>
         </section>
 
-        <!-- View 2: All Books & Status (2.2.6, 2.2.7) -->
+        <!-- View 2: All Books & Status -->
         <section id="view-books" class="view">
           <div class="section-header">
-            <h3>รายการหนังสือทั้งหมด</h3>
+            <h3>คลังหนังสือทั้งหมด</h3>
             <span id="booksCountBadge" class="count-chip">0 เล่ม</span>
           </div>
 
           <div class="search-box hedwig-search">
-            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input id="bookSearchInput" type="search" placeholder="ค้นหาชื่อหนังสือ, ผู้แต่ง, ISBN..." />
+            <input id="bookSearchInput" type="search" placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือ ISBN..." />
           </div>
 
           <div class="filter-pills" id="bookStatusFilters">
@@ -155,7 +132,7 @@
           <div id="allBooksList" class="book-list"></div>
         </section>
 
-        <!-- View 3: Borrow & Return (2.2.8, 2.2.9) -->
+        <!-- View 3: Borrow & Return -->
         <section id="view-borrow" class="view">
           <div class="segmented-control">
             <button class="seg-btn active" type="button" data-borrow-tab="borrow">ยืมหนังสือ</button>
@@ -201,7 +178,7 @@
           </div>
         </section>
 
-        <!-- View 4: History (2.2.10) -->
+        <!-- View 4: History -->
         <section id="view-history" class="view">
           <div class="section-header">
             <h3>ประวัติการยืม-คืนหนังสือ</h3>
@@ -219,7 +196,7 @@
           <div id="historyList" class="record-list"></div>
         </section>
 
-        <!-- View 5: Account & Admin (2.2.4, 2.2.5, 2.2.11, 2.2.12, 2.2.13, 2.2.14) -->
+        <!-- View 5: Account & Admin -->
         <section id="view-account" class="view">
           <div id="authFormsWrapper">
             <div class="segmented-control three-col">
@@ -228,7 +205,7 @@
               <button class="seg-btn" type="button" data-auth-tab="admin-login">ผู้ดูแลระบบ</button>
             </div>
 
-            <!-- 2.2.5 Member Login -->
+            <!-- Member Login -->
             <form id="memberLoginForm" class="card-form auth-panel active">
               <h3>เข้าสู่ระบบสมาชิก</h3>
               <p class="form-hint">สำหรับผู้ใช้งานทั่วไปในการยืม-คืนหนังสือและดูประวัติ</p>
@@ -247,7 +224,7 @@
               </div>
             </form>
 
-            <!-- 2.2.4 Member Register -->
+            <!-- Member Register -->
             <form id="registerForm" class="card-form auth-panel">
               <h3>สมัครสมาชิกใหม่</h3>
               <p class="form-hint">สร้างบัญชีผู้ใช้งานเพื่อเริ่มต้นยืมหนังสือ</p>
@@ -274,10 +251,10 @@
               <button class="btn btn-primary btn-block" type="submit">สมัครสมาชิก</button>
             </form>
 
-            <!-- 2.2.11 Admin Login -->
+            <!-- Admin Login -->
             <form id="adminLoginForm" class="card-form auth-panel">
-              <h3>เข้าสู่ระบบผู้ดูแลระบบ (Admin)</h3>
-              <p class="form-hint">จัดการข้อมูลสมาชิก เพิ่มหนังสือ และตรวจสอบหนังสือที่ถูกยืม</p>
+              <h3>เข้าสู่ระบบผู้ดูแลระบบ</h3>
+              <p class="form-hint">จัดการข้อมูลสมาชิก เพิ่มหนังสือ และตรวจสอบรายการยืม</p>
               <div class="form-group">
                 <label for="adminUsername">บัญชีผู้ดูแลระบบ</label>
                 <input id="adminUsername" type="text" required placeholder="เช่น admin" />
@@ -319,7 +296,7 @@
             </div>
           </div>
 
-          <!-- Logged In: Admin Dashboard (2.2.12, 2.2.13, 2.2.14) -->
+          <!-- Logged In: Admin Dashboard -->
           <div id="adminDashboardWrapper" class="hidden">
             <div class="profile-card admin-card">
               <div class="profile-avatar">
@@ -339,7 +316,6 @@
               <button class="seg-btn" type="button" data-admin-tab="borrowed">กำลังถูกยืม</button>
             </div>
 
-            <!-- 2.2.12 Members List -->
             <div id="admin-panel-members" class="admin-panel active">
               <div class="section-header">
                 <h4>รายชื่อสมาชิกในระบบ</h4>
@@ -348,7 +324,6 @@
               <div id="adminMembersList" class="record-list"></div>
             </div>
 
-            <!-- 2.2.13 Add Book -->
             <div id="admin-panel-add-book" class="admin-panel">
               <form id="addBookForm" class="card-form">
                 <h4>เพิ่มรายการหนังสือใหม่</h4>
@@ -370,13 +345,12 @@
                 </div>
                 <div class="form-group">
                   <label for="newBookColor">สีปกหนังสือ</label>
-                  <input id="newBookColor" type="color" value="#242424" class="color-input" />
+                  <input id="newBookColor" type="color" value="#1b4332" class="color-input" />
                 </div>
                 <button class="btn btn-primary btn-block" type="submit">บันทึกเพิ่มหนังสือ</button>
               </form>
             </div>
 
-            <!-- 2.2.14 Borrowed Books -->
             <div id="admin-panel-borrowed" class="admin-panel">
               <div class="section-header">
                 <h4>รายการหนังสือที่กำลังถูกยืม</h4>
@@ -393,41 +367,41 @@
         </section>
       </main>
 
-      <!-- Floating Hedwig Rounded-Pill Bottom Navigation -->
+      <!-- Clean Translucent Tab Bar -->
       <nav class="bottom-nav" aria-label="เมนูหลัก">
         <button class="nav-item active" type="button" data-nav="home">
           <span class="nav-icon-box">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           </span>
           <span class="nav-label">หน้าหลัก</span>
         </button>
         <button class="nav-item" type="button" data-nav="books">
           <span class="nav-icon-box">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
           </span>
           <span class="nav-label">หนังสือ</span>
         </button>
         <button class="nav-item" type="button" data-nav="borrow">
           <span class="nav-icon-box">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
           </span>
           <span class="nav-label">ยืม-คืน</span>
         </button>
         <button class="nav-item" type="button" data-nav="history">
           <span class="nav-icon-box">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           </span>
           <span class="nav-label">ประวัติ</span>
         </button>
         <button class="nav-item" type="button" data-nav="account">
           <span class="nav-icon-box">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </span>
           <span class="nav-label" id="navAccountLabel">บัญชี</span>
         </button>
       </nav>
 
-      <!-- Book Details Bottom Sheet Modal (Hedwig Detail View) -->
+      <!-- Book Details Bottom Sheet Modal -->
       <div id="bookDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalBookTitle">
         <div class="modal-sheet">
           <div class="modal-top-bar">

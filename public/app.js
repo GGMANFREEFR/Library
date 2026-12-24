@@ -533,10 +533,32 @@ async function loadBooks() {
   const allUnfilteredRes = state.filters.q || state.filters.status !== 'all' || state.filters.category !== 'all'
     ? await api('/api/books')
     : { books };
+function renderShelfItem(book) {
+  const isAvailable = book.status === 'available';
+  return `
+    <article class="shelf-item" data-open-book="${book.book_id}">
+      ${renderBookCover(book, 'medium')}
+      <div class="shelf-title">${escapeHtml(book.title)}</div>
+      <div class="shelf-sub">
+        <span class="shelf-dot ${isAvailable ? 'available' : 'borrowed'}"></span>
+        <span>${isAvailable ? 'ว่างพร้อมยืม' : 'ถูกยืมแล้ว'}</span>
+      </div>
+    </article>
+  `;
+}
+
   const allBooks = allUnfilteredRes.books;
   state.allBooks = allBooks;
   const featured = allBooks.find((b) => b.status === 'available') || allBooks[0];
   document.getElementById('featuredBookCard').innerHTML = renderFeaturedBookCard(featured);
+
+  // Horizontal bookshelf
+  const shelfEl = document.getElementById('homeBooksShelf');
+  if (shelfEl) {
+    shelfEl.innerHTML = allBooks.length
+      ? allBooks.slice(0, 8).map(renderShelfItem).join('')
+      : '<div class="empty-state">ยังไม่มีหนังสือในชั้น</div>';
+  }
 
   // Render home preview (top 4)
   const homePreview = document.getElementById('homeBooksPreview');
@@ -632,6 +654,7 @@ async function loadMyBorrows() {
   const historyContainer = document.getElementById('historyList');
   const historyBadge = document.getElementById('historyCountBadge');
   const memberStatsEl = document.getElementById('profileMemberBorrowStats');
+  const activeBanner = document.getElementById('homeActiveBorrowBanner');
 
   if (state.session.role !== 'member') {
     state.myBorrows = [];
@@ -639,6 +662,7 @@ async function loadMyBorrows() {
     historyContainer.innerHTML = '';
     historyBadge.textContent = '0 รายการ';
     if (memberStatsEl) memberStatsEl.textContent = '0 เล่ม / 0 ครั้ง';
+    if (activeBanner) activeBanner.classList.add('hidden');
     return;
   }
 
@@ -648,6 +672,20 @@ async function loadMyBorrows() {
   const activeRecords = records.filter((r) => r.status === 'borrowed');
   if (memberStatsEl) {
     memberStatsEl.textContent = `${activeRecords.length} เล่ม / ${records.length} ครั้ง`;
+  }
+  if (activeBanner) {
+    if (activeRecords.length > 0) {
+      activeBanner.innerHTML = `
+        <div>
+          <h4>คุณมีหนังสือที่กำลังยืม ${activeRecords.length} เล่ม</h4>
+          <p>เล่มล่าสุด: ${escapeHtml(activeRecords[0].title)}</p>
+        </div>
+        <button class="btn btn-white btn-sm" type="button" data-nav="borrow" data-subtab="return">คืนหนังสือ</button>
+      `;
+      activeBanner.classList.remove('hidden');
+    } else {
+      activeBanner.classList.add('hidden');
+    }
   }
 
   returnContainer.innerHTML = activeRecords.length

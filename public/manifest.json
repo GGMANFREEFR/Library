@@ -1,8 +1,8 @@
 {
-  "name": "Hedwig Library • ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่",
-  "short_name": "Hedwig Library",
+  "name": "บรรณารักษ์ • ห้องสมุดออนไลน์",
+  "short_name": "ห้องสมุด",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#242424"
+  "background_color": "#fbf9f5",
+  "theme_color": "#1b4332"
 }

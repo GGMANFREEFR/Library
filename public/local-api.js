@@ -35,14 +35,14 @@
         { admin_id: 3, full_name: 'ธนพล ดูแลระบบ', username: 'librarian2', password: 'admin1234', role_title: 'ผู้ดูแลฐานข้อมูล', created_at: now }
       ],
       books: [
-        { book_id: 1, isbn: '978-616-010-101-1', title: 'การพัฒนาเว็บแอปพลิเคชันสมัยใหม่', author: 'ดร.สมศักดิ์ เทคโนโลยี', category: 'คอมพิวเตอร์', cover_color: '#2563eb', status: 'borrowed', created_at: now },
-        { book_id: 2, isbn: '978-616-010-102-8', title: 'การออกแบบฐานข้อมูลเชิงสัมพันธ์', author: 'อ.วิภาดา ข้อมูลดี', category: 'ฐานข้อมูล', cover_color: '#0d9488', status: 'available', created_at: now },
-        { book_id: 3, isbn: '978-616-010-103-5', title: 'พื้นฐานการเขียนโปรแกรมบนมือถือ', author: 'ดร.กิตติพงษ์ โมบาย', category: 'พัฒนาแอป', cover_color: '#7c3aed', status: 'borrowed', created_at: now },
-        { book_id: 4, isbn: '978-616-010-104-2', title: 'UX/UI Design สำหรับอุปกรณ์เคลื่อนที่', author: 'ณัฐชา ออกแบบสวย', category: 'การออกแบบ', cover_color: '#db2777', status: 'available', created_at: now },
-        { book_id: 5, isbn: '978-616-010-105-9', title: 'ปัญญาประดิษฐ์และแมชชีนเลิร์นนิง', author: 'รศ.ดร.ปิยะ ฉลาดล้ำ', category: 'AI & Data', cover_color: '#ea580c', status: 'available', created_at: now },
-        { book_id: 6, isbn: '978-616-010-106-6', title: 'JavaScript & Node.js ฉบับสมบูรณ์', author: 'ธนากร โค้ดคลีน', category: 'คอมพิวเตอร์', cover_color: '#0284c7', status: 'available', created_at: now },
-        { book_id: 7, isbn: '978-616-010-107-3', title: 'การบริหารโครงการซอฟต์แวร์ยุค Agile', author: 'ปรีชา จัดการดี', category: 'การจัดการ', cover_color: '#16a34a', status: 'available', created_at: now },
-        { book_id: 8, isbn: '978-616-010-108-0', title: 'ความปลอดภัยไซเบอร์เบื้องต้น', author: 'พลวัต ป้องกันภัย', category: 'ความปลอดภัย', cover_color: '#dc2626', status: 'available', created_at: now }
+        { book_id: 1, isbn: '978-616-010-101-1', title: 'การพัฒนาเว็บแอปพลิเคชันสมัยใหม่', author: 'ดร.สมศักดิ์ เทคโนโลยี', category: 'คอมพิวเตอร์', cover_color: '#1e3a8a', cover_image: './covers/book-1.svg', status: 'borrowed', created_at: now },
+        { book_id: 2, isbn: '978-616-010-102-8', title: 'การออกแบบฐานข้อมูลเชิงสัมพันธ์', author: 'อ.วิภาดา ข้อมูลดี', category: 'ฐานข้อมูล', cover_color: '#0f766e', cover_image: './covers/book-2.svg', status: 'available', created_at: now },
+        { book_id: 3, isbn: '978-616-010-103-5', title: 'พื้นฐานการเขียนโปรแกรมบนมือถือ', author: 'ดร.กิตติพงษ์ โมบาย', category: 'พัฒนาแอป', cover_color: '#6d28d9', cover_image: './covers/book-3.svg', status: 'borrowed', created_at: now },
+        { book_id: 4, isbn: '978-616-010-104-2', title: 'UX/UI Design สำหรับอุปกรณ์เคลื่อนที่', author: 'ณัฐชา ออกแบบสวย', category: 'การออกแบบ', cover_color: '#be185d', cover_image: './covers/book-4.svg', status: 'available', created_at: now },
+        { book_id: 5, isbn: '978-616-010-105-9', title: 'ปัญญาประดิษฐ์และแมชชีนเลิร์นนิง', author: 'รศ.ดร.ปิยะ ฉลาดล้ำ', category: 'AI & Data', cover_color: '#c2410c', cover_image: './covers/book-5.svg', status: 'available', created_at: now },
+        { book_id: 6, isbn: '978-616-010-106-6', title: 'JavaScript & Node.js ฉบับสมบูรณ์', author: 'ธนากร โค้ดคลีน', category: 'คอมพิวเตอร์', cover_color: '#0369a1', cover_image: './covers/book-6.svg', status: 'available', created_at: now },
+        { book_id: 7, isbn: '978-616-010-107-3', title: 'การบริหารโครงการซอฟต์แวร์ยุค Agile', author: 'ปรีชา จัดการดี', category: 'การจัดการ', cover_color: '#15803d', cover_image: './covers/book-7.svg', status: 'available', created_at: now },
+        { book_id: 8, isbn: '978-616-010-108-0', title: 'ความปลอดภัยไซเบอร์เบื้องต้น', author: 'พลวัต ป้องกันภัย', category: 'ความปลอดภัย', cover_color: '#991b1b', cover_image: './covers/book-8.svg', status: 'available', created_at: now }
       ],
       borrow_records: [
         { record_id: 1, member_id: 1, book_id: 1, borrow_date: daysFromNow(-3), due_date: daysFromNow(4), return_date: null, status: 'borrowed', note: 'ยืมเพื่อทำโครงงานรายวิชา' },
@@ -64,10 +64,38 @@
   let memoryDb = null;
   let memorySession = null;
 
+  const DEFAULT_COVERS = {
+    '978-616-010-101-1': './covers/book-1.svg',
+    '978-616-010-102-8': './covers/book-2.svg',
+    '978-616-010-103-5': './covers/book-3.svg',
+    '978-616-010-104-2': './covers/book-4.svg',
+    '978-616-010-105-9': './covers/book-5.svg',
+    '978-616-010-106-6': './covers/book-6.svg',
+    '978-616-010-107-3': './covers/book-7.svg',
+    '978-616-010-108-0': './covers/book-8.svg'
+  };
+
+  function backfillCovers(db) {
+    let changed = false;
+    for (const b of db.books) {
+      if (!b.cover_image && DEFAULT_COVERS[b.isbn]) {
+        b.cover_image = DEFAULT_COVERS[b.isbn];
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   function loadDb() {
     try {
       const raw = global.localStorage.getItem(DB_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (backfillCovers(parsed)) {
+          global.localStorage.setItem(DB_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
       const seeded = createSeedData();
       global.localStorage.setItem(DB_KEY, JSON.stringify(seeded));
       return seeded;
@@ -482,7 +510,9 @@
       const title = String(body.title || '').trim();
       const author = String(body.author || '').trim();
       const category = String(body.category || '').trim() || 'ทั่วไป';
-      const cover_color = /^#[0-9a-fA-F]{6}$/.test(String(body.cover_color || '')) ? body.cover_color : '#2563eb';
+      const cover_color = /^#[0-9a-fA-F]{6}$/.test(String(body.cover_color || '')) ? body.cover_color : '#1b4332';
+      const rawCoverImg = String(body.cover_image || '').trim();
+      const cover_image = /^(\.\/covers\/[a-zA-Z0-9._-]+|https?:\/\/\S+)$/.test(rawCoverImg) ? rawCoverImg : '';
       if (!isbn || !title || !author) {
         return resp(400, { error: 'กรุณากรอกรหัส ISBN ชื่อหนังสือ และผู้แต่งให้ครบถ้วน' });
       }
@@ -496,6 +526,7 @@
         author,
         category,
         cover_color,
+        cover_image,
         status: 'available',
         created_at: formatLocalDateTime(new Date())
       };

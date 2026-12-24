@@ -66,17 +66,17 @@ function seedDatabase(db) {
     for (const a of sampleAdmins) insertAdmin.run(...a);
 
     const insertBook = db.prepare(
-      'INSERT INTO books (isbn, title, author, category, cover_color, status) VALUES (?, ?, ?, ?, ?, ?)'
+      'INSERT INTO books (isbn, title, author, category, cover_color, cover_image, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
     const sampleBooks = [
-      ['978-616-010-101-1', 'การพัฒนาเว็บแอปพลิเคชันสมัยใหม่', 'ดร.สมศักดิ์ เทคโนโลยี', 'คอมพิวเตอร์', '#2563eb', 'borrowed'],
-      ['978-616-010-102-8', 'การออกแบบฐานข้อมูลเชิงสัมพันธ์', 'อ.วิภาดา ข้อมูลดี', 'ฐานข้อมูล', '#0d9488', 'available'],
-      ['978-616-010-103-5', 'พื้นฐานการเขียนโปรแกรมบนมือถือ', 'ดร.กิตติพงษ์ โมบาย', 'พัฒนาแอป', '#7c3aed', 'borrowed'],
-      ['978-616-010-104-2', 'UX/UI Design สำหรับอุปกรณ์เคลื่อนที่', 'ณัฐชา ออกแบบสวย', 'การออกแบบ', '#db2777', 'available'],
-      ['978-616-010-105-9', 'ปัญญาประดิษฐ์และแมชชีนเลิร์นนิง', 'รศ.ดร.ปิยะ ฉลาดล้ำ', 'AI & Data', '#ea580c', 'available'],
-      ['978-616-010-106-6', 'JavaScript & Node.js ฉบับสมบูรณ์', 'ธนากร โค้ดคลีน', 'คอมพิวเตอร์', '#0284c7', 'available'],
-      ['978-616-010-107-3', 'การบริหารโครงการซอฟต์แวร์ยุค Agile', 'ปรีชา จัดการดี', 'การจัดการ', '#16a34a', 'available'],
-      ['978-616-010-108-0', 'ความปลอดภัยไซเบอร์เบื้องต้น', 'พลวัต ป้องกันภัย', 'ความปลอดภัย', '#dc2626', 'available']
+      ['978-616-010-101-1', 'การพัฒนาเว็บแอปพลิเคชันสมัยใหม่', 'ดร.สมศักดิ์ เทคโนโลยี', 'คอมพิวเตอร์', '#1e3a8a', './covers/book-1.svg', 'borrowed'],
+      ['978-616-010-102-8', 'การออกแบบฐานข้อมูลเชิงสัมพันธ์', 'อ.วิภาดา ข้อมูลดี', 'ฐานข้อมูล', '#0f766e', './covers/book-2.svg', 'available'],
+      ['978-616-010-103-5', 'พื้นฐานการเขียนโปรแกรมบนมือถือ', 'ดร.กิตติพงษ์ โมบาย', 'พัฒนาแอป', '#6d28d9', './covers/book-3.svg', 'borrowed'],
+      ['978-616-010-104-2', 'UX/UI Design สำหรับอุปกรณ์เคลื่อนที่', 'ณัฐชา ออกแบบสวย', 'การออกแบบ', '#be185d', './covers/book-4.svg', 'available'],
+      ['978-616-010-105-9', 'ปัญญาประดิษฐ์และแมชชีนเลิร์นนิง', 'รศ.ดร.ปิยะ ฉลาดล้ำ', 'AI & Data', '#c2410c', './covers/book-5.svg', 'available'],
+      ['978-616-010-106-6', 'JavaScript & Node.js ฉบับสมบูรณ์', 'ธนากร โค้ดคลีน', 'คอมพิวเตอร์', '#0369a1', './covers/book-6.svg', 'available'],
+      ['978-616-010-107-3', 'การบริหารโครงการซอฟต์แวร์ยุค Agile', 'ปรีชา จัดการดี', 'การจัดการ', '#15803d', './covers/book-7.svg', 'available'],
+      ['978-616-010-108-0', 'ความปลอดภัยไซเบอร์เบื้องต้น', 'พลวัต ป้องกันภัย', 'ความปลอดภัย', '#991b1b', './covers/book-8.svg', 'available']
     ];
     for (const b of sampleBooks) insertBook.run(...b);
 
@@ -128,6 +128,27 @@ function seedReviews(db) {
   }
 }
 
+function ensureBookCoverImages(db) {
+  const cols = db.prepare('PRAGMA table_info(books)').all().map((c) => c.name);
+  if (!cols.includes('cover_image')) {
+    db.exec("ALTER TABLE books ADD COLUMN cover_image TEXT NOT NULL DEFAULT ''");
+  }
+  const defaults = [
+    ['978-616-010-101-1', './covers/book-1.svg'],
+    ['978-616-010-102-8', './covers/book-2.svg'],
+    ['978-616-010-103-5', './covers/book-3.svg'],
+    ['978-616-010-104-2', './covers/book-4.svg'],
+    ['978-616-010-105-9', './covers/book-5.svg'],
+    ['978-616-010-106-6', './covers/book-6.svg'],
+    ['978-616-010-107-3', './covers/book-7.svg'],
+    ['978-616-010-108-0', './covers/book-8.svg']
+  ];
+  const stmt = db.prepare("UPDATE books SET cover_image = ? WHERE isbn = ? AND (cover_image IS NULL OR cover_image = '')");
+  for (const [isbn, img] of defaults) {
+    stmt.run(img, isbn);
+  }
+}
+
 let dbInstance = null;
 
 function initDatabase(customDbPath = DB_PATH) {
@@ -137,6 +158,7 @@ function initDatabase(customDbPath = DB_PATH) {
   db.exec('PRAGMA journal_mode = WAL;');
   const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schemaSql);
+  ensureBookCoverImages(db);
   seedDatabase(db);
   seedReviews(db);
   dbInstance = db;

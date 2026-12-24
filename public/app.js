@@ -116,7 +116,14 @@ async function api(path, options = {}) {
 }
 
 function renderBookCover(book, sizeClass = '') {
-  const color = escapeHtml(book.cover_color || '#18181b');
+  const color = escapeHtml(book.cover_color || '#1b4332');
+  if (book.cover_image) {
+    return `
+      <div class="book-cover has-art ${sizeClass}" style="background: ${color}">
+        <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}" class="cover-art-img" loading="lazy" />
+      </div>
+    `;
+  }
   const showAuthor = sizeClass === 'large' || sizeClass === 'hero-lg';
   return `
     <div class="book-cover ${sizeClass}" style="background: linear-gradient(155deg, ${color} 0%, #111115 140%)">
@@ -1187,11 +1194,12 @@ function bindEvents() {
             title: document.getElementById('newBookTitle').value,
             author: document.getElementById('newBookAuthor').value,
             category: document.getElementById('newBookCategory').value,
-            cover_color: document.getElementById('newBookColor').value
+            cover_color: document.getElementById('newBookColor').value,
+            cover_image: document.getElementById('newBookCoverImage').value
           })
         });
         e.target.reset();
-        document.getElementById('newBookColor').value = '#242424';
+        document.getElementById('newBookColor').value = '#1b4332';
         showToast(res.message || 'เพิ่มหนังสือใหม่เรียบร้อยแล้ว');
         await refreshAll();
       } catch (err) {

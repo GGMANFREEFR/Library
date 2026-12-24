@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="340" fill="url(#g1)"/>
+  <rect x="0" y="0" width="12" height="340" fill="#ffffff" fill-opacity="0.12"/>
+  <circle cx="190" cy="70" r="64" fill="#3b82f6" fill-opacity="0.2"/>
+  <rect x="34" y="56" width="172" height="114" rx="12" fill="#ffffff" fill-opacity="0.1" stroke="#93c5fd" stroke-opacity="0.35"/>
+  <circle cx="52" cy="74" r="4" fill="#fece36"/>
+  <circle cx="65" cy="74" r="4" fill="#60a5fa"/>
+  <circle cx="78" cy="74" r="4" fill="#34d399"/>
+  <rect x="50" y="96" width="90" height="8" rx="4" fill="#fece36"/>
+  <rect x="50" y="114" width="132" height="6" rx="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="50" y="128" width="110" height="6" rx="3" fill="#ffffff" fill-opacity="0.35"/>
+  <rect x="50" y="142" width="68" height="6" rx="3" fill="#60a5fa" fill-opacity="0.7"/>
+  <text x="34" y="216" fill="#93c5fd" font-family="sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">WEB ENGINEERING</text>
+  <text x="34" y="246" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700">การพัฒนาเว็บ</text>
+  <text x="34" y="270" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700">แอปพลิเคชันสมัยใหม่</text>
+  <rect x="34" y="294" width="36" height="3" rx="1.5" fill="#fece36"/>
+  <text x="34" y="314" fill="#cbd5e1" font-family="sans-serif" font-size="11">ดร.สมศักดิ์ เทคโนโลยี</text>
+</svg>

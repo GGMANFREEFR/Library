@@ -373,6 +373,7 @@ function createAppServer(customDbPath) {
           author: r.author,
           category: r.category,
           cover_color: r.cover_color,
+          cover_image: r.cover_image || '',
           status: r.status,
           status_label: r.status === 'available' ? 'หนังสือว่างสามารถยืมได้' : 'หนังสือถูกยืมแล้ว',
           created_at: r.created_at,
@@ -688,7 +689,11 @@ function createAppServer(customDbPath) {
         const category = String(body.category || '').trim() || 'ทั่วไป';
         const cover_color = /^#[0-9a-fA-F]{6}$/.test(String(body.cover_color || ''))
           ? body.cover_color
-          : '#2563eb';
+          : '#1b4332';
+        const rawCoverImg = String(body.cover_image || '').trim();
+        const cover_image = /^(\.\/covers\/[a-zA-Z0-9._-]+|https?:\/\/\S+)$/.test(rawCoverImg)
+          ? rawCoverImg
+          : '';
 
         if (!isbn || !title || !author) {
           return sendJson(res, 400, { error: 'กรุณากรอกรหัส ISBN ชื่อหนังสือ และผู้แต่งให้ครบถ้วน' });
@@ -700,8 +705,8 @@ function createAppServer(customDbPath) {
         }
 
         const resInsert = db
-          .prepare("INSERT INTO books (isbn, title, author, category, cover_color, status) VALUES (?, ?, ?, ?, ?, 'available')")
-          .run(isbn, title, author, category, cover_color);
+          .prepare("INSERT INTO books (isbn, title, author, category, cover_color, cover_image, status) VALUES (?, ?, ?, ?, ?, ?, 'available')")
+          .run(isbn, title, author, category, cover_color, cover_image);
 
         const book = db.prepare('SELECT * FROM books WHERE book_id = ?').get(resInsert.lastInsertRowid);
         return sendJson(res, 201, { message: 'เพิ่มรายการหนังสือเรียบร้อยแล้ว', book });

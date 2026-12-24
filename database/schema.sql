@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS books (
     author TEXT NOT NULL,
     category TEXT NOT NULL,
     cover_color TEXT NOT NULL DEFAULT '#2563eb',
+    cover_image TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'borrowed')),
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

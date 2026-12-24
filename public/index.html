@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#242424" />
-  <title>Hedwig Library • ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่</title>
+  <title>ห้องสมุดออนไลน์ • ระบบยืม-คืนหนังสือ</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,18 +16,16 @@
     <div class="mobile-shell">
       <!-- Top App Bar (Hedwig Explore Style) -->
       <header class="app-header">
-        <button class="icon-circle-light" type="button" data-nav="home" aria-label="หน้าหลัก">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="7" cy="7" r="2.2"></circle>
-            <circle cx="17" cy="7" r="2.2"></circle>
-            <circle cx="7" cy="17" r="2.2"></circle>
-            <circle cx="17" cy="17" r="2.2"></circle>
+        <button class="brand-mark-btn" type="button" data-nav="home" aria-label="หน้าหลัก">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
           </svg>
         </button>
 
         <div class="header-center">
-          <h1 class="brand-title" id="headerPageTitle">Explore</h1>
-          <p class="brand-subtitle">ระบบยืม-คืนหนังสือบนอุปกรณ์เคลื่อนที่</p>
+          <h1 class="brand-title" id="headerPageTitle">หน้าหลัก</h1>
+          <p class="brand-subtitle">ห้องสมุดออนไลน์บนอุปกรณ์เคลื่อนที่</p>
         </div>
 
         <button id="headerUserBtn" class="header-user-pill" type="button" aria-label="บัญชีผู้ใช้">
@@ -44,16 +42,12 @@
 
       <!-- Main Scrollable Content -->
       <main id="mainContent" class="app-main">
-        <div id="localModeBar" class="local-mode-bar hidden">
-          <span>โหมด GitHub Pages (เก็บข้อมูลในเบราว์เซอร์)</span>
-          <button id="resetDemoDataBtn" type="button" class="chip-action">รีเซ็ตข้อมูล</button>
-        </div>
         <!-- View 1: Home Page (2.2.3) -->
         <section id="view-home" class="view active">
           <div class="editorial-intro">
-            <span class="golden-badge">Hedwig Digital Library</span>
-            <h2 id="heroGreeting">ยินดีต้อนรับสู่ห้องสมุดดิจิทัล</h2>
-            <p class="hero-desc">ค้นหา ตรวจสอบสถานะ ยืมและคืนหนังสือผ่านมือถืออย่างเรียบง่าย</p>
+            <span class="golden-badge">ห้องสมุดออนไลน์</span>
+            <h2 id="heroGreeting">ยินดีต้อนรับสู่ห้องสมุด</h2>
+            <p class="hero-desc">ค้นหาหนังสือ ตรวจสอบสถานะ และทำรายการยืม-คืนได้ทุกที่</p>
           </div>
 
           <div class="search-box hedwig-search">
@@ -61,7 +55,7 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input id="homeQuickSearch" type="search" placeholder="Search book • ค้นหาชื่อหนังสือหรือผู้แต่ง" />
+            <input id="homeQuickSearch" type="search" placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือรหัส ISBN..." />
           </div>
 
           <!-- Book of the day (Featured Split Card) -->
@@ -164,8 +158,8 @@
         <!-- View 3: Borrow & Return (2.2.8, 2.2.9) -->
         <section id="view-borrow" class="view">
           <div class="segmented-control">
-            <button class="seg-btn active" type="button" data-borrow-tab="borrow">ยืมหนังสือ (2.2.8)</button>
-            <button class="seg-btn" type="button" data-borrow-tab="return">คืนหนังสือ (2.2.9)</button>
+            <button class="seg-btn active" type="button" data-borrow-tab="borrow">ยืมหนังสือ</button>
+            <button class="seg-btn" type="button" data-borrow-tab="return">คืนหนังสือ</button>
           </div>
 
           <!-- Sub-panel: Borrow -->
@@ -340,9 +334,9 @@
             </div>
 
             <div class="segmented-control three-col">
-              <button class="seg-btn active" type="button" data-admin-tab="members">สมาชิก (2.2.12)</button>
-              <button class="seg-btn" type="button" data-admin-tab="add-book">เพิ่มหนังสือ (2.2.13)</button>
-              <button class="seg-btn" type="button" data-admin-tab="borrowed">ถูกยืม (2.2.14)</button>
+              <button class="seg-btn active" type="button" data-admin-tab="members">รายชื่อสมาชิก</button>
+              <button class="seg-btn" type="button" data-admin-tab="add-book">เพิ่มหนังสือ</button>
+              <button class="seg-btn" type="button" data-admin-tab="borrowed">กำลังถูกยืม</button>
             </div>
 
             <!-- 2.2.12 Members List -->
@@ -390,6 +384,11 @@
               </div>
               <div id="adminBorrowedList" class="record-list"></div>
             </div>
+          </div>
+
+          <div id="localModeBar" class="local-mode-bar hidden">
+            <span>ข้อมูลทดลองใช้งานบนเบราว์เซอร์</span>
+            <button id="resetDemoDataBtn" type="button" class="chip-action">รีเซ็ตข้อมูลเริ่มต้น</button>
           </div>
         </section>
       </main>

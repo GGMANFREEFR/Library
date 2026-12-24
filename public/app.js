@@ -23,11 +23,11 @@ const state = {
 };
 
 const VIEW_TITLES = {
-  home: 'Explore',
-  books: 'Catalog',
-  borrow: 'Borrow & Return',
-  history: 'History',
-  account: 'Account'
+  home: 'หน้าหลัก',
+  books: 'คลังหนังสือ',
+  borrow: 'ยืม-คืนหนังสือ',
+  history: 'ประวัติการยืม',
+  account: 'บัญชีผู้ใช้'
 };
 
 function escapeHtml(str) {
@@ -116,12 +116,16 @@ async function api(path, options = {}) {
 }
 
 function renderBookCover(book, sizeClass = '') {
-  const color = escapeHtml(book.cover_color || '#242424');
+  const color = escapeHtml(book.cover_color || '#18181b');
+  const showAuthor = sizeClass === 'large' || sizeClass === 'hero-lg';
   return `
-    <div class="book-cover ${sizeClass}" style="background: linear-gradient(155deg, ${color} 0%, #141414 140%)">
+    <div class="book-cover ${sizeClass}" style="background: linear-gradient(155deg, ${color} 0%, #111115 140%)">
       <span class="cover-kicker">${escapeHtml(book.category)}</span>
       <span class="cover-mini-title">${escapeHtml(book.title)}</span>
-      <span class="cover-spine-bar"></span>
+      <div>
+        ${showAuthor ? `<div class="cover-author">${escapeHtml(book.author)}</div>` : ''}
+        <span class="cover-spine-bar"></span>
+      </div>
     </div>
   `;
 }
@@ -410,7 +414,7 @@ function openBookDetailModal(bookId) {
     <div class="modal-info-grid">
       <div class="format-chip">3–30 วัน<span>ระยะเวลายืม</span></div>
       <div class="format-chip">เล่มที่ #${book.book_id}<span>รหัสหนังสือ</span></div>
-      <div class="format-chip">${state.useLocalFallback ? 'Browser DB' : 'SQLite'}<span>สถานะเรียลไทม์</span></div>
+      <div class="format-chip">${isAvailable ? 'พร้อมบริการ' : 'ถูกยืมแล้ว'}<span>สถานะปัจจุบัน</span></div>
     </div>
     <div class="modal-actions-stack">
       ${actionHtml}
@@ -487,7 +491,7 @@ function renderHeaderAndAccount() {
   } else {
     headerDot.className = 'status-dot';
     headerText.textContent = 'เข้าสู่ระบบ';
-    heroGreeting.textContent = 'ยินดีต้อนรับสู่ห้องสมุดดิจิทัล';
+    heroGreeting.textContent = 'ยินดีต้อนรับสู่ห้องสมุด';
     heroAuthBtn.textContent = 'เข้าสู่ระบบ / สมัคร';
     navAccountLabel.textContent = 'บัญชี';
 

@@ -153,7 +153,7 @@ body {
 
 .header-user-name {
   display: none;
-  max-width: 78px;
+  max-width: 96px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -595,6 +595,7 @@ body {
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.3;
+  min-height: 2.6em;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1234,10 +1235,16 @@ body {
 }
 
 .modal-top-bar {
+  position: sticky;
+  top: -16px;
+  background: var(--bg-app);
+  z-index: 5;
+  padding: 12px 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
 }
 
 .modal-top-label {
@@ -1484,21 +1491,24 @@ body {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 78px;
+  top: 72px;
   left: 50%;
-  transform: translateX(-50%) translateY(20px);
+  transform: translateX(-50%) translateY(-16px);
   background: var(--ink);
   color: #ffffff;
-  padding: 10px 18px;
+  padding: 9px 16px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   box-shadow: var(--shadow-md);
   opacity: 0;
   pointer-events: none;
-  transition: all 0.25s ease;
+  transition: all 0.22s ease;
   z-index: 60;
-  max-width: 90%;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
 }
 

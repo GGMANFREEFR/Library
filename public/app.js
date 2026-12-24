@@ -244,6 +244,20 @@ function renderFeaturedBookCard(book) {
   `;
 }
 
+function renderShelfItem(book) {
+  const isAvailable = book.status === 'available';
+  return `
+    <article class="shelf-item" data-open-book="${book.book_id}">
+      ${renderBookCover(book, 'medium')}
+      <div class="shelf-title">${escapeHtml(book.title)}</div>
+      <div class="shelf-sub">
+        <span class="shelf-dot ${isAvailable ? 'available' : 'borrowed'}"></span>
+        <span>${isAvailable ? 'ว่างพร้อมยืม' : 'ถูกยืมแล้ว'}</span>
+      </div>
+    </article>
+  `;
+}
+
 function renderBookCard(book) {
   const isAvailable = book.status === 'available';
   const statusClass = isAvailable ? 'status-available' : 'status-borrowed';
@@ -423,12 +437,14 @@ function openBookDetailModal(bookId) {
   `;
 
   document.getElementById('bookDetailModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
   loadBookReviewsIntoModal(id);
 }
 
 function closeBookDetailModal() {
   state.activeModalBookId = null;
   document.getElementById('bookDetailModal').classList.add('hidden');
+  document.body.style.overflow = '';
 }
 
 function renderHeaderAndAccount() {
@@ -471,7 +487,7 @@ function renderHeaderAndAccount() {
     borrowSubmitBtn.disabled = false;
   } else if (role === 'admin' && user) {
     headerDot.className = 'status-dot admin';
-    headerText.textContent = `Admin: ${user.username}`;
+    headerText.textContent = user.username;
     heroGreeting.textContent = `ผู้ดูแลระบบ: ${user.full_name}`;
     heroAuthBtn.textContent = 'จัดการระบบ (Admin)';
     navAccountLabel.textContent = 'แอดมิน';
@@ -533,20 +549,6 @@ async function loadBooks() {
   const allUnfilteredRes = state.filters.q || state.filters.status !== 'all' || state.filters.category !== 'all'
     ? await api('/api/books')
     : { books };
-function renderShelfItem(book) {
-  const isAvailable = book.status === 'available';
-  return `
-    <article class="shelf-item" data-open-book="${book.book_id}">
-      ${renderBookCover(book, 'medium')}
-      <div class="shelf-title">${escapeHtml(book.title)}</div>
-      <div class="shelf-sub">
-        <span class="shelf-dot ${isAvailable ? 'available' : 'borrowed'}"></span>
-        <span>${isAvailable ? 'ว่างพร้อมยืม' : 'ถูกยืมแล้ว'}</span>
-      </div>
-    </article>
-  `;
-}
-
   const allBooks = allUnfilteredRes.books;
   state.allBooks = allBooks;
   const featured = allBooks.find((b) => b.status === 'available') || allBooks[0];
@@ -697,7 +699,8 @@ async function loadMyBorrows() {
           <div class="record-header">
             <div>
               <h4 class="record-title">${escapeHtml(r.title)}</h4>
-              <div class="record-sub">ผู้แต่ง: ${escapeHtml(r.author)} • <span class="nowrap-isbn">ISBN: ${escapeHtml(r.isbn)}</span></div>
+              <div class="record-sub">ผู้แต่ง: ${escapeHtml(r.author)}</div>
+              <div class="record-sub"><span class="nowrap-isbn">ISBN: ${escapeHtml(r.isbn)}</span></div>
             </div>
             <span class="status-badge ${overdue ? 'status-overdue' : 'status-borrowed'}">${overdue ? 'เกินกำหนดคืน' : 'กำลังยืม'}</span>
           </div>
@@ -1137,6 +1140,8 @@ function bindEvents() {
   const handleLogout = async () => {
     await api('/api/auth/logout', { method: 'POST' });
     state.session = { role: null, user: null };
+    document.getElementById('memberLoginForm').reset();
+    document.getElementById('adminLoginForm').reset();
     renderHeaderAndAccount();
     await refreshAll();
     showToast('ออกจากระบบเรียบร้อยแล้ว');
